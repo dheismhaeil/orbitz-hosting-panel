@@ -1,0 +1,6 @@
+www-data ALL=(root) NOPASSWD: /usr/local/sbin/orbitz-cloudflared status
+www-data ALL=(root) NOPASSWD: /usr/local/sbin/orbitz-cloudflared set-token
+www-data ALL=(root) NOPASSWD: /usr/local/sbin/orbitz-cloudflared activate
+www-data ALL=(root) NOPASSWD: /usr/local/sbin/orbitz-cloudflared restart
+www-data ALL=(root) NOPASSWD: /usr/local/sbin/orbitz-cloudflared disconnect
+www-data ALL=(root) NOPASSWD: /usr/local/sbin/orbitz-cloudflared logs

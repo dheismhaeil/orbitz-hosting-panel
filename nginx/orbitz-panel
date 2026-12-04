@@ -1,0 +1,87 @@
+server {
+    listen 8081;
+    server_name localhost;
+    client_max_body_size 35M;
+
+    root /var/www/orbitz-panel/public;
+    index index.php;
+
+    access_log /var/log/nginx/orbitz-panel-access.log;
+    error_log /var/log/nginx/orbitz-panel-error.log;
+
+    # Validasi session admin - internal only
+    location = /_orbitz_terminal_auth {
+        internal;
+
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME /etc/orbitz-panel/terminal-auth.php;
+        fastcgi_param SCRIPT_NAME /_orbitz_terminal_auth;
+
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+    }
+
+    # Terminal root - wajib sesi admin valid
+    location = /terminal {
+        return 301 /terminal/;
+    }
+
+    location ^~ /terminal/ {
+        auth_request /_orbitz_terminal_auth;
+
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        proxy_buffering off;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+
+        proxy_pass http://unix:/run/orbitz-terminal/ttyd.sock:;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    # phpMyAdmin - akses jaringan lokal saja
+    location = /phpmyadmin {
+        allow 10.0.0.0/8;
+        allow 172.16.0.0/12;
+        allow 192.168.0.0/16;
+        deny all;
+        return 301 /phpmyadmin/;
+    }
+
+    location ~ ^/phpmyadmin/(.+\.php)$ {
+        root /usr/share;
+        allow 10.0.0.0/8;
+        allow 172.16.0.0/12;
+        allow 192.168.0.0/16;
+        deny all;
+        include snippets/fastcgi-php.conf;
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+    }
+
+    location /phpmyadmin/ {
+        root /usr/share;
+        index index.php;
+        allow 10.0.0.0/8;
+        allow 172.16.0.0/12;
+        allow 192.168.0.0/16;
+        deny all;
+        try_files $uri $uri/ =404;
+    }
+
+    location ~ \.php$ {
+        include snippets/fastcgi-php.conf;
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+    }
+
+    location ~ /\. {
+        deny all;
+    }
+}

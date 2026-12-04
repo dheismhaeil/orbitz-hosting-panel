@@ -1,0 +1,199 @@
+#!/usr/bin/python3
+import sys
+import re
+import subprocess
+
+MARIADB = "/usr/bin/mariadb"
+DB_TABLE = "orbitz_panel.hosting_databases"
+
+
+def fail(message):
+    print(message, file=sys.stderr)
+    raise SystemExit(1)
+
+
+def sql_string(value):
+    return "'" + value.replace("\\", "\\\\").replace("'", "''") + "'"
+
+
+def run_sql(sql):
+    return subprocess.run(
+        [MARIADB, "--protocol=socket", "--batch", "--skip-column-names"],
+        input=sql,
+        check=True,
+        capture_output=True,
+        text=True
+    ).stdout.strip()
+
+
+def read_password():
+    password = sys.stdin.read().strip()
+    if not re.fullmatch(r"[a-f0-9]{64}", password):
+        fail("Password input tidak valid.")
+    return password
+
+
+def get_domain(domain_id):
+    if not str(domain_id).isdigit() or int(domain_id) < 1:
+        fail("ID domain tidak valid.")
+
+    result = run_sql(
+        "SELECT domain FROM orbitz_panel.domains WHERE id=" +
+        str(int(domain_id)) + " AND status='active' LIMIT 1"
+    )
+    if not result:
+        fail("Domain tidak ditemukan atau tidak aktif.")
+
+    first_label = result.strip().lower().split(".")[0]
+    if not re.fullmatch(r"[a-z0-9-]+", first_label):
+        fail("Nama domain tidak valid untuk prefix database.")
+
+    prefix = first_label[:3]
+    if not re.fullmatch(r"[a-z0-9]{3}", prefix):
+        fail("Nama domain harus memiliki minimal 3 karakter awal alfanumerik.")
+
+    return int(domain_id), prefix
+
+
+def create(domain_id, suffix):
+    domain_id, prefix = get_domain(domain_id)
+    suffix = str(suffix).strip().lower()
+
+    if not re.fullmatch(r"[a-z0-9_]{1,60}", suffix):
+        fail("Suffix hanya boleh berisi huruf kecil, angka, dan underscore.")
+
+    db_name = prefix + "_" + suffix
+    db_user = db_name
+    password = read_password()
+
+    if len(db_name) > 64:
+        fail("Nama database maksimal 64 karakter.")
+
+    if run_sql(
+        "SELECT COUNT(*) FROM information_schema.SCHEMATA "
+        "WHERE SCHEMA_NAME=" + sql_string(db_name)
+    ) != "0":
+        fail("Nama database sudah digunakan.")
+
+    if run_sql(
+        "SELECT COUNT(*) FROM mysql.user WHERE User=" +
+        sql_string(db_user) + " AND Host='localhost'"
+    ) != "0":
+        fail("Username database sudah digunakan.")
+
+    created_db = False
+    created_user = False
+
+    try:
+        run_sql(
+            f"CREATE DATABASE `{db_name}` "
+            "CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+        )
+        created_db = True
+
+        run_sql(
+            "CREATE USER " + sql_string(db_user) +
+            "@'localhost' IDENTIFIED BY " + sql_string(password)
+        )
+        created_user = True
+
+        run_sql(
+            f"GRANT ALL PRIVILEGES ON `{db_name}`.* TO " +
+            sql_string(db_user) + "@'localhost'"
+        )
+
+        run_sql(
+            "INSERT INTO " + DB_TABLE +
+            " (db_name,db_user,domain_id) VALUES (" +
+            sql_string(db_name) + "," + sql_string(db_user) + "," +
+            str(domain_id) + ")"
+        )
+
+    except Exception as exc:
+        if created_user:
+            try:
+                run_sql("DROP USER IF EXISTS " + sql_string(db_user) + "@'localhost'")
+            except Exception:
+                pass
+        if created_db:
+            try:
+                run_sql(f"DROP DATABASE IF EXISTS `{db_name}`")
+            except Exception:
+                pass
+        fail("Pembuatan database gagal: " + str(exc))
+
+    print("DATABASE=" + db_name)
+    print("USERNAME=" + db_user)
+
+
+def get_record(db_name):
+    if not isinstance(db_name, str) or len(db_name) > 64:
+        fail("Nama database tidak valid.")
+
+    legacy = re.fullmatch(r"obz_d[1-9][0-9]*_[a-f0-9]{10}", db_name)
+    modern = re.fullmatch(r"[a-z0-9]{3}_[a-z0-9_]{1,60}", db_name)
+
+    if not (legacy or modern):
+        fail("Format nama database tidak valid.")
+
+    result = run_sql(
+        "SELECT db_user FROM " + DB_TABLE +
+        " WHERE db_name=" + sql_string(db_name) + " LIMIT 1"
+    )
+    if not result:
+        fail("Database tidak tercatat sebagai milik Orbitz.")
+
+    if legacy:
+        if not re.fullmatch(r"obz_u[1-9][0-9]*_[a-f0-9]{10}", result):
+            fail("Username database lama tidak valid.")
+    elif result != db_name:
+        fail("Username database tidak sesuai dengan format baru.")
+
+    return result
+
+
+def change_password(db_name):
+    db_user = get_record(db_name)
+    password = read_password()
+
+    run_sql(
+        "ALTER USER " + sql_string(db_user) +
+        "@'localhost' IDENTIFIED BY " + sql_string(password)
+    )
+
+    print("DATABASE=" + db_name)
+    print("USERNAME=" + db_user)
+
+
+def drop(db_name):
+    db_user = get_record(db_name)
+
+    run_sql(f"DROP DATABASE IF EXISTS `{db_name}`")
+    run_sql("DROP USER IF EXISTS " + sql_string(db_user) + "@'localhost'")
+    run_sql(
+        "DELETE FROM " + DB_TABLE +
+        " WHERE db_name=" + sql_string(db_name) +
+        " AND db_user=" + sql_string(db_user)
+    )
+    print("OK: database dan user berhasil dihapus.")
+
+
+if len(sys.argv) < 3:
+    fail("Penggunaan: orbitz-db create domain_id suffix | password/drop db_name")
+
+action = sys.argv[1]
+
+if action == "create":
+    if len(sys.argv) != 4:
+        fail("Penggunaan: orbitz-db create domain_id suffix")
+    create(sys.argv[2], sys.argv[3])
+elif action == "password":
+    if len(sys.argv) != 3:
+        fail("Penggunaan: orbitz-db password db_name")
+    change_password(sys.argv[2])
+elif action == "drop":
+    if len(sys.argv) != 3:
+        fail("Penggunaan: orbitz-db drop db_name")
+    drop(sys.argv[2])
+else:
+    fail("Aksi tidak dikenal.")

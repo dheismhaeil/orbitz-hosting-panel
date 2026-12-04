@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+
+import os
+import re
+import sys
+import shlex
+import fcntl
+import subprocess
+from pathlib import Path
+
+DB = "orbitz_panel"
+CRON_DIR = Path("/etc/cron.d")
+LOCK_FILE = Path("/run/lock/orbitz-cron-multi.lock")
+DOMAIN_BASE = Path("/home/orbitz/domains")
+
+def fail(message):
+    print("ERROR:", message, file=sys.stderr)
+    sys.exit(1)
+
+def valid_schedule(schedule):
+    if not schedule or len(schedule) > 100:
+        return False
+    if not re.fullmatch(r"[0-9*/,\-]+\s+[0-9*/,\-]+\s+[0-9*/,\-]+\s+[0-9*/,\-]+\s+[0-9*/,\-]+", schedule):
+        return False
+    return True
+
+def valid_command(command):
+    if not command or len(command) > 1500:
+        return False
+    if any(ord(c) < 32 or ord(c) == 127 for c in command):
+        return False
+    if "%" in command:
+        return False
+    return True
+
+def get_domain(domain_id):
+    sql = (
+        "SELECT d.id,d.domain,d.document_root,d.status,"
+        "c.id,c.schedule,c.command,c.enabled "
+        "FROM domains d "
+        "LEFT JOIN cron_jobs c ON c.domain_id=d.id "
+        f"WHERE d.id={domain_id} ORDER BY c.id"
+    )
+
+    result = subprocess.run(
+        ["/usr/bin/mariadb", "--batch", "--skip-column-names",
+         "--raw", DB, "-e", sql],
+        capture_output=True, text=True, check=False
+    )
+
+    if result.returncode != 0:
+        fail("Gagal membaca database: " + result.stderr.strip())
+
+    rows = []
+    for line in result.stdout.splitlines():
+        fields = line.split("\t")
+        if len(fields) != 8:
+            fail("Format hasil database tidak sesuai.")
+        rows.append(fields)
+
+    if not rows:
+        fail("Domain tidak ditemukan.")
+
+    first = rows[0]
+    _, domain, document_root, status, *_ = first
+
+    if not re.fullmatch(r"[a-zA-Z0-9.-]+", domain):
+        fail("Format nama domain tidak valid.")
+
+    expected = DOMAIN_BASE / domain / "public_html"
+
+    if Path(document_root) != expected:
+        fail("Document root tidak sesuai dengan pola domain.")
+
+    if not expected.is_dir() or expected.is_symlink():
+        fail("Document root tidak valid atau berupa symlink.")
+
+    if expected.resolve() != expected:
+        fail("Document root bukan direktori canonical.")
+
+    jobs = []
+    for row in rows:
+        job_id, schedule, command, enabled = row[4:8]
+
+        if job_id == "NULL":
+            continue
+
+        if not job_id.isdigit():
+            fail("ID cron tidak valid.")
+
+        if not valid_schedule(schedule):
+            fail(f"Jadwal cron ID {job_id} tidak valid.")
+
+        if not valid_command(command):
+            fail(f"Perintah cron ID {job_id} tidak valid.")
+
+        jobs.append({
+            "id": job_id,
+            "schedule": schedule,
+            "command": command,
+            "enabled": enabled == "1"
+        })
+
+    return domain, expected, status, jobs
+
+def main():
+    if len(sys.argv) != 3 or sys.argv[1] not in ("check", "sync"):
+        fail("Penggunaan: orbitz-cron-multi check|sync DOMAIN_ID")
+
+    action = sys.argv[1]
+    raw_id = sys.argv[2]
+
+    if not raw_id.isdigit() or int(raw_id) < 1:
+        fail("Domain ID tidak valid.")
+
+    domain_id = int(raw_id)
+
+    if os.geteuid() != 0:
+        fail("Helper harus dijalankan sebagai root.")
+
+    CRON_DIR.mkdir(exist_ok=True)
+
+    LOCK_FILE.parent.mkdir(exist_ok=True)
+    with open(LOCK_FILE, "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+
+        domain, document_root, status, jobs = get_domain(domain_id)
+
+        active_jobs = [job for job in jobs if job["enabled"]]
+        filename = CRON_DIR / f"orbitz-domain-{domain_id}"
+
+        print("Domain       :", domain)
+        print("Document root:", document_root)
+        print("Status       :", status)
+        print("Total jobs   :", len(jobs))
+        print("Aktif        :", len(active_jobs))
+        print("Cron file    :", filename)
+
+        if action == "check":
+            for job in jobs:
+                print(
+                    f"Job {job['id']}: "
+                    f"{'ENABLED' if job['enabled'] else 'DISABLED'} "
+                    f"| {job['schedule']} | {job['command']}"
+                )
+            print("CHECK OK - belum ada perubahan file.")
+            return
+
+        if status != "active" or not active_jobs:
+            if filename.exists():
+                filename.unlink()
+            print("SYNC OK - tidak ada cron aktif.")
+            return
+
+        lines = [
+            "# Orbitz Panel - managed automatically",
+            f"# Domain: {domain}",
+            "SHELL=/bin/bash",
+            "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+            ""
+        ]
+
+        for job in active_jobs:
+            command = f"cd -- {shlex.quote(str(document_root))} && {job['command']}"
+            lines.append(f"# Job ID: {job['id']}")
+            lines.append(f"{job['schedule']} www-data {command}")
+
+        content = "\n".join(lines) + "\n"
+
+        temp = CRON_DIR / f".orbitz-domain-{domain_id}.tmp"
+        with open(temp, "w", encoding="utf-8") as file:
+            file.write(content)
+            file.flush()
+            os.fsync(file.fileno())
+
+        os.chown(temp, 0, 0)
+        os.chmod(temp, 0o644)
+        os.replace(temp, filename)
+
+        print("SYNC OK - cron domain berhasil diperbarui.")
+
+if __name__ == "__main__":
+    main()

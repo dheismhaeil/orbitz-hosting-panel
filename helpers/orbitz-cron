@@ -1,0 +1,213 @@
+#!/usr/bin/python3
+import sys
+import os
+import re
+import json
+import tempfile
+import fcntl
+from pathlib import Path
+
+DATA_DIR = Path("/var/lib/orbitz-cron")
+STATE_FILE = DATA_DIR / "jobs.json"
+LOCK_FILE = DATA_DIR / "manager.lock"
+CRON_FILE = Path("/etc/cron.d/orbitz-panel")
+RUN_USER = "www-data"
+
+def fail(message):
+    print(json.dumps({"ok": False, "error": message}))
+    sys.exit(1)
+
+def valid_id(value):
+    return bool(re.fullmatch(r"[a-f0-9]{12}", value))
+
+def valid_schedule(value):
+    fields = value.split()
+    if len(fields) != 5:
+        return False
+
+    limits = [(0, 59), (0, 23), (1, 31), (1, 12), (0, 7)]
+
+    for field, (low, high) in zip(fields, limits):
+        if not re.fullmatch(r"[0-9*/,-]+", field):
+            return False
+
+        for part in field.split(","):
+            if not part:
+                return False
+
+            base = part.split("/")
+            if len(base) > 2:
+                return False
+
+            if len(base) == 2:
+                if not base[1].isdigit() or int(base[1]) < 1:
+                    return False
+
+            if base[0] == "*":
+                continue
+
+            range_parts = base[0].split("-")
+            if len(range_parts) > 2:
+                return False
+
+            if not all(x.isdigit() for x in range_parts):
+                return False
+
+            nums = [int(x) for x in range_parts]
+            if any(x < low or x > high for x in nums):
+                return False
+
+            if len(nums) == 2 and nums[0] > nums[1]:
+                return False
+
+    return True
+
+def valid_command(value):
+    if not value or len(value) > 1500:
+        return False
+    if any(ord(c) < 32 or ord(c) == 127 for c in value):
+        return False
+    if "%" in value:
+        return False
+    return True
+
+def atomic_write(path, content, mode):
+    fd, temp_name = tempfile.mkstemp(prefix=".orbitz-cron-", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(content)
+            f.flush()
+            os.fsync(f.fileno())
+        os.chmod(temp_name, mode)
+        os.replace(temp_name, path)
+    except Exception:
+        try:
+            os.unlink(temp_name)
+        except OSError:
+            pass
+        raise
+
+def load_jobs():
+    if not STATE_FILE.exists():
+        return []
+    with STATE_FILE.open("r", encoding="utf-8") as f:
+        data = json.load(f)
+    if not isinstance(data, list):
+        raise ValueError("Format database cron tidak valid.")
+    return data
+
+def save_all(jobs):
+    content = json.dumps(jobs, indent=2, ensure_ascii=False) + "\n"
+    atomic_write(STATE_FILE, content, 0o600)
+
+    lines = [
+        "# Orbitz Hosting Panel - managed cron jobs",
+        "# Do not edit manually; managed by orbitz-cron",
+        "SHELL=/bin/sh",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        ""
+    ]
+
+    for job in jobs:
+        lines.append("# ORBITZ_JOB " + job["id"])
+        entry = "{} {} {} {} {} {} {}".format(
+            job["schedule"],
+            RUN_USER,
+            job["command"],
+            "",
+            "",
+            "",
+            ""
+        ).rstrip()
+
+        if job["enabled"]:
+            lines.append(entry)
+        else:
+            lines.append("# DISABLED " + entry)
+
+        lines.append("")
+
+    atomic_write(CRON_FILE, "\n".join(lines) + "\n", 0o644)
+
+def main():
+    if os.geteuid() != 0:
+        fail("Helper harus dijalankan melalui sudo.")
+
+    DATA_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+    os.chown(DATA_DIR, 0, 0)
+    os.chmod(DATA_DIR, 0o700)
+
+    with LOCK_FILE.open("a+") as lock:
+        os.chown(LOCK_FILE, 0, 0)
+        os.chmod(LOCK_FILE, 0o600)
+        fcntl.flock(lock, fcntl.LOCK_EX)
+
+        jobs = load_jobs()
+        args = sys.argv[1:]
+
+        if len(args) == 1 and args[0] == "list":
+            print(json.dumps({"ok": True, "jobs": jobs}, ensure_ascii=False))
+            return
+
+        if len(args) == 4 and args[0] == "add":
+            _, job_id, schedule, command = args
+
+            if not valid_id(job_id):
+                fail("ID job tidak valid.")
+            if not valid_schedule(schedule):
+                fail("Format jadwal cron tidak valid.")
+            if not valid_command(command):
+                fail("Perintah kosong, terlalu panjang, atau mengandung karakter terlarang.")
+            if any(j["id"] == job_id for j in jobs):
+                fail("ID job sudah digunakan.")
+            if len(jobs) >= 100:
+                fail("Maksimal 100 job.")
+
+            jobs.append({
+                "id": job_id,
+                "schedule": schedule,
+                "command": command,
+                "enabled": True
+            })
+            save_all(jobs)
+            print(json.dumps({"ok": True, "message": "Cron job berhasil ditambahkan."}))
+            return
+
+        if len(args) == 2 and args[0] == "delete":
+            job_id = args[1]
+            if not valid_id(job_id):
+                fail("ID job tidak valid.")
+
+            new_jobs = [j for j in jobs if j["id"] != job_id]
+            if len(new_jobs) == len(jobs):
+                fail("Job tidak ditemukan.")
+
+            save_all(new_jobs)
+            print(json.dumps({"ok": True, "message": "Cron job berhasil dihapus."}))
+            return
+
+        if len(args) == 3 and args[0] == "set":
+            _, job_id, status = args
+            if not valid_id(job_id) or status not in ("enabled", "disabled"):
+                fail("Parameter status atau ID tidak valid.")
+
+            found = False
+            for job in jobs:
+                if job["id"] == job_id:
+                    job["enabled"] = status == "enabled"
+                    found = True
+                    break
+
+            if not found:
+                fail("Job tidak ditemukan.")
+
+            save_all(jobs)
+            print(json.dumps({"ok": True, "message": "Status cron berhasil diubah."}))
+            return
+
+        fail("Penggunaan: list | add ID JADWAL PERINTAH | delete ID | set ID enabled|disabled")
+
+try:
+    main()
+except Exception as exc:
+    fail("Kesalahan internal helper: " + str(exc))

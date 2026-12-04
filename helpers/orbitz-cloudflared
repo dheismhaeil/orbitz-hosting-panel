@@ -1,0 +1,102 @@
+#!/usr/bin/python3
+import sys
+import os
+import re
+import subprocess
+import tempfile
+import grp
+
+TOKEN_FILE = "/etc/cloudflared/token"
+TOKEN_DIR = "/etc/cloudflared"
+SERVICE = "cloudflared.service"
+
+def run(args):
+    return subprocess.run(
+        args,
+        capture_output=True,
+        text=True,
+        timeout=30
+    )
+
+def status():
+    active = run(["systemctl", "is-active", SERVICE]).stdout.strip()
+    enabled = run(["systemctl", "is-enabled", SERVICE]).stdout.strip()
+    print("active=" + (active or "unknown"))
+    print("enabled=" + (enabled or "unknown"))
+    print("token=" + ("configured" if os.path.isfile(TOKEN_FILE) else "missing"))
+
+def set_token():
+    token = sys.stdin.read().strip()
+
+    if len(token) < 80 or len(token) > 4096:
+        sys.exit("ERROR: Format token tidak valid")
+
+    if not re.fullmatch(r"[A-Za-z0-9._~-]+", token):
+        sys.exit("ERROR: Karakter token tidak valid")
+
+    group_id = grp.getgrnam("cloudflared").gr_gid
+    fd, temp_path = tempfile.mkstemp(prefix=".token-", dir=TOKEN_DIR)
+
+    try:
+        with os.fdopen(fd, "w") as f:
+            f.write(token + "\n")
+
+        os.chown(temp_path, 0, group_id)
+        os.chmod(temp_path, 0o640)
+        os.replace(temp_path, TOKEN_FILE)
+        print("Token berhasil disimpan.")
+
+    finally:
+        if os.path.exists(temp_path):
+            os.unlink(temp_path)
+
+def activate():
+    if not os.path.isfile(TOKEN_FILE):
+        sys.exit("ERROR: Token belum tersedia")
+
+    result = run(["systemctl", "enable", "--now", SERVICE])
+
+    if result.returncode:
+        sys.exit("ERROR: Gagal mengaktifkan service")
+
+    print("Perintah aktivasi berhasil dijalankan.")
+
+def restart():
+    result = run(["systemctl", "restart", SERVICE])
+
+    if result.returncode:
+        sys.exit("ERROR: Gagal restart service")
+
+    print("Perintah restart berhasil dijalankan.")
+
+def disconnect():
+    result = run(["systemctl", "disable", "--now", SERVICE])
+
+    if result.returncode:
+        sys.exit("ERROR: Gagal memutuskan service")
+
+    print("Tunnel dihentikan. Token tetap tersimpan.")
+
+def logs():
+    result = run([
+        "journalctl", "-u", SERVICE,
+        "-n", "40", "--no-pager"
+    ])
+    print(result.stdout[-12000:])
+
+commands = {
+    "status": status,
+    "set-token": set_token,
+    "activate": activate,
+    "restart": restart,
+    "disconnect": disconnect,
+    "logs": logs
+}
+
+if len(sys.argv) != 2 or sys.argv[1] not in commands:
+    sys.exit("Perintah tidak valid")
+
+try:
+    commands[sys.argv[1]]()
+except subprocess.TimeoutExpired:
+    sys.exit("ERROR: Perintah timeout")

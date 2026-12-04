@@ -1,0 +1,8 @@
+#!/bin/bash
+set -e
+
+if [ "$#" -ne 0 ]; then
+    exit 2
+fi
+
+/usr/bin/systemctl restart ttyd.service

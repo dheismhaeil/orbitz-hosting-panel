@@ -1,0 +1,1 @@
+TTYD_OPTIONS="-i /run/orbitz-terminal/ttyd.sock -U orbitz-proxy:orbitz-proxy -O -W -b /terminal /bin/bash --login"

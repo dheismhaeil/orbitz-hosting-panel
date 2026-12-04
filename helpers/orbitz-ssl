@@ -1,0 +1,293 @@
+#!/usr/bin/python3
+import sys, re, json, shutil, subprocess, tempfile
+from pathlib import Path
+from datetime import datetime
+
+BASE = Path("/home/orbitz/domains")
+AVAILABLE = Path("/etc/nginx/sites-available")
+SSL_BASE = Path("/etc/orbitz-panel/ssl")
+BACKUP = Path("/var/backups/orbitz-ssl")
+MARKER = "# Managed by Orbitz Hosting Panel"
+SSL_MARKER = "# Orbitz SSL managed"
+
+def fail(msg):
+    print("ERROR: " + msg, file=sys.stderr)
+    sys.exit(1)
+
+def run(args):
+    return subprocess.run(args, capture_output=True, text=True)
+
+def check_domain(domain):
+    label = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+    if not isinstance(domain, str) or not re.fullmatch(
+        label + r"(?:\." + label + r")+", domain
+    ):
+        fail("Format domain tidak valid.")
+
+    root = BASE / domain
+    site = AVAILABLE / domain
+
+    if not root.is_dir() or not (root / ".orbitz-managed").is_file():
+        fail("Domain bukan milik Orbitz.")
+    if (root / ".orbitz-managed").read_text().strip() != domain:
+        fail("Marker domain tidak cocok.")
+    if not site.is_file() or site.is_symlink():
+        fail("Konfigurasi Nginx tidak ditemukan.")
+
+    config = site.read_text()
+    if MARKER not in config:
+        fail("Konfigurasi bukan milik Orbitz.")
+
+    return site, config
+
+def validate_payload(domain, data):
+    cert_data = data.get("certificate", "")
+    key_data = data.get("private_key", "")
+
+    if not isinstance(cert_data, str) or not isinstance(key_data, str):
+        fail("Certificate atau private key tidak valid.")
+    if len(cert_data) > 200000 or len(key_data) > 200000:
+        fail("Ukuran sertifikat terlalu besar.")
+    if "-----BEGIN CERTIFICATE-----" not in cert_data:
+        fail("Format certificate PEM tidak ditemukan.")
+    if not re.search(r"-----BEGIN (?:RSA |EC |)PRIVATE KEY-----", key_data):
+        fail("Format private key PEM tidak ditemukan.")
+
+    cert_data = cert_data.strip() + "\n"
+    key_data = key_data.strip() + "\n"
+
+    with tempfile.TemporaryDirectory() as td:
+        cert = Path(td) / "cert.pem"
+        key = Path(td) / "key.pem"
+        cert.write_text(cert_data)
+        key.write_text(key_data)
+
+        info = run([
+            "/usr/bin/openssl", "x509", "-in", str(cert),
+            "-noout", "-subject", "-issuer", "-dates"
+        ])
+        if info.returncode:
+            fail("Certificate tidak dapat dibaca OpenSSL.")
+
+        if run(["/usr/bin/openssl", "pkey", "-in", str(key), "-noout"]).returncode:
+            fail("Private key tidak valid atau terenkripsi.")
+
+        cp = run(["/usr/bin/openssl", "x509", "-in", str(cert), "-pubkey", "-noout"])
+        kp = run(["/usr/bin/openssl", "pkey", "-in", str(key), "-pubout"])
+        if cp.returncode or kp.returncode or cp.stdout.strip() != kp.stdout.strip():
+            fail("Certificate dan private key tidak berpasangan.")
+
+        if run(["/usr/bin/openssl", "x509", "-in", str(cert),
+                "-noout", "-checkend", "0"]).returncode:
+            fail("Certificate sudah kedaluwarsa.")
+
+        site, config = check_domain(domain)
+        match = re.search(r"^\s*server_name\s+([^;]+);", config, re.M)
+        if not match:
+            fail("Nama domain pada konfigurasi tidak ditemukan.")
+
+        hostnames = match.group(1).split()
+        for hostname in hostnames:
+            if run(["/usr/bin/openssl", "x509", "-in", str(cert),
+                    "-noout", "-checkhost", hostname]).returncode:
+                fail("Certificate tidak mencakup hostname: " + hostname)
+
+    return cert_data, key_data, info.stdout.strip(), site, config
+
+def validate_only(domain):
+    try:
+        data = json.load(sys.stdin)
+    except Exception:
+        fail("Input sertifikat tidak valid.")
+
+    cert, key, info, site, config = validate_payload(domain, data)
+    print("OK: certificate dan private key valid.")
+    print(info)
+    print("Domain:", domain)
+
+def install_custom(domain):
+    try:
+        data = json.load(sys.stdin)
+    except Exception:
+        fail("Input sertifikat tidak valid.")
+
+    cert_data, key_data, info, site, old_config = validate_payload(domain, data)
+
+    # Lepas blok HTTPS buatan Orbitz sebelumnya untuk proses replace.
+    if old_config.count(SSL_MARKER) > 1:
+        fail("Ditemukan lebih dari satu blok SSL Orbitz.")
+
+    if SSL_MARKER in old_config:
+        base_config = old_config.split(SSL_MARKER, 1)[0].rstrip() + "\n"
+    else:
+        base_config = old_config
+
+    if base_config.count("server {") != 1 or base_config.count("listen 80;") != 1:
+        fail("Struktur vhost tidak dikenali. Konfigurasi tidak diubah.")
+
+    target = SSL_BASE / domain
+    if target.is_symlink():
+        fail("Direktori sertifikat tidak boleh berupa symlink.")
+
+    SSL_BASE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    BACKUP.mkdir(mode=0o700, parents=True, exist_ok=True)
+
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    backup_dir = BACKUP / (domain + "-" + stamp)
+    backup_dir.mkdir(mode=0o700)
+
+    shutil.copy2(site, backup_dir / "nginx.conf")
+    had_ssl = target.exists()
+    if had_ssl:
+        if not target.is_dir():
+            fail("Lokasi sertifikat lama bukan direktori.")
+        shutil.copytree(target, backup_dir / "ssl")
+
+    try:
+        target.mkdir(mode=0o700, parents=True, exist_ok=True)
+        cert_path = target / "certificate.pem"
+        key_path = target / "private.key"
+
+        cert_tmp = target / "certificate.pem.new"
+        key_tmp = target / "private.key.new"
+        cert_tmp.write_text(cert_data)
+        key_tmp.write_text(key_data)
+        cert_tmp.chmod(0o600)
+        key_tmp.chmod(0o600)
+        cert_tmp.replace(cert_path)
+        key_tmp.replace(key_path)
+
+        match = re.search(r"^\s*server_name\s+([^;]+);", base_config, re.M)
+        server_names = match.group(1)
+
+        https_config = base_config.replace("listen 80;", "listen 443 ssl;", 1)
+        directives = (
+            "\n    ssl_certificate " + str(cert_path) + ";"
+            "\n    ssl_certificate_key " + str(key_path) + ";"
+            "\n    ssl_protocols TLSv1.2 TLSv1.3;"
+        )
+        https_config = re.sub(
+            r"(server_name\s+[^;]+;)",
+            lambda m: m.group(1) + directives,
+            https_config, count=1
+        )
+
+        new_config = base_config.rstrip() + "\n\n" + SSL_MARKER + "\n" + https_config
+        config_tmp = site.with_name(site.name + ".new")
+        config_tmp.write_text(new_config)
+        config_tmp.chmod(0o644)
+        config_tmp.replace(site)
+
+        test = run(["/usr/sbin/nginx", "-t"])
+        if test.returncode:
+            raise RuntimeError("Tes Nginx gagal: " + test.stderr.strip())
+
+        reload_result = run(["/usr/bin/systemctl", "reload", "nginx"])
+        if reload_result.returncode:
+            raise RuntimeError("Reload Nginx gagal: " + reload_result.stderr.strip())
+
+    except Exception as exc:
+        shutil.copy2(backup_dir / "nginx.conf", site)
+        if target.exists():
+            shutil.rmtree(target)
+        if had_ssl and (backup_dir / "ssl").exists():
+            shutil.copytree(backup_dir / "ssl", target)
+        run(["/usr/sbin/nginx", "-t"])
+        run(["/usr/bin/systemctl", "reload", "nginx"])
+        fail("Pemasangan dibatalkan dan backup dipulihkan: " + str(exc))
+
+    print("OK: Custom SSL berhasil dipasang.")
+    print("Domain:", domain)
+    print(info)
+    print("Backup:", backup_dir)
+
+
+def ssl_status(domain):
+    site, config = check_domain(domain)
+    cert = SSL_BASE / domain / "certificate.pem"
+    key = SSL_BASE / domain / "private.key"
+
+    result = {
+        "domain": domain,
+        "active": False,
+        "type": "custom",
+        "subject": "",
+        "issuer": "",
+        "not_before": "",
+        "not_after": "",
+        "days_left": None,
+        "error": ""
+    }
+
+    if SSL_MARKER not in config:
+        result["error"] = "Konfigurasi HTTPS Orbitz belum ditemukan."
+    elif not cert.is_file() or not key.is_file():
+        result["error"] = "File certificate atau private key tidak ditemukan."
+    else:
+        info = run([
+            "/usr/bin/openssl", "x509", "-in", str(cert),
+            "-noout", "-subject", "-issuer", "-startdate", "-enddate"
+        ])
+        cp = run([
+            "/usr/bin/openssl", "x509", "-in", str(cert),
+            "-pubkey", "-noout"
+        ])
+        kp = run([
+            "/usr/bin/openssl", "pkey", "-in", str(key), "-pubout"
+        ])
+
+        if info.returncode or cp.returncode or kp.returncode:
+            result["error"] = "Certificate atau private key tidak dapat dibaca."
+        elif cp.stdout.strip() != kp.stdout.strip():
+            result["error"] = "Certificate dan private key tidak cocok."
+        else:
+            fields = {}
+            for line in info.stdout.splitlines():
+                if "=" in line:
+                    k, v = line.split("=", 1)
+                    fields[k.strip()] = v.strip()
+
+            result["subject"] = fields.get("subject", "")
+            result["issuer"] = fields.get("issuer", "")
+            result["not_before"] = fields.get("notBefore", "")
+            result["not_after"] = fields.get("notAfter", "")
+
+            try:
+                expiry = datetime.strptime(
+                    result["not_after"], "%b %d %H:%M:%S %Y %Z"
+                )
+                result["days_left"] = (
+                    expiry - datetime.utcnow()
+                ).days
+            except Exception:
+                result["error"] = "Tanggal kedaluwarsa tidak dapat dibaca."
+
+            valid = run([
+                "/usr/bin/openssl", "x509", "-in", str(cert),
+                "-noout", "-checkend", "0"
+            ])
+            result["active"] = (
+                not result["error"] and valid.returncode == 0
+            )
+            if not result["active"] and not result["error"]:
+                result["error"] = "Certificate sudah kedaluwarsa."
+
+    print(json.dumps(result))
+
+
+if len(sys.argv) != 3:
+    fail("Penggunaan: orbitz-ssl check|status|validate-custom|install-custom DOMAIN")
+
+action, domain = sys.argv[1], sys.argv[2]
+if action == "status":
+    ssl_status(domain)
+elif action == "check":
+    site, config = check_domain(domain)
+    print("OK: domain terverifikasi.")
+    print("HTTPS:", "sudah ada" if SSL_MARKER in config else "belum aktif")
+elif action == "validate-custom":
+    validate_only(domain)
+elif action == "install-custom":
+    install_custom(domain)
+else:
+    fail("Aksi tidak dikenal.")
