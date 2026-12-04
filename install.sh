@@ -20,6 +20,8 @@ STAGE="$(mktemp -d /tmp/orbitz-install.XXXXXX)"
 CHANGED=0
 DB_CREATED=0
 DB_USER_CREATED=0
+CLOUDFLARED_GROUP_CREATED=0
+CLOUDFLARED_USER_CREATED=0
 
 log(){ printf '\n[ORBITZ] %s\n' "$*"; }
 die(){ printf '\n[ERROR] %s\n' "$*" >&2; exit 1; }
@@ -43,7 +45,10 @@ rollback(){
     fi
     if (( DB_CREATED == 1 )); then mariadb --protocol=socket -e "DROP DATABASE IF EXISTS orbitz_panel;" >/dev/null 2>&1 || true; fi
     if (( DB_USER_CREATED == 1 )); then mariadb --protocol=socket -e "DROP USER IF EXISTS 'orbitz_app'@'localhost';" >/dev/null 2>&1 || true; fi
+    if (( CLOUDFLARED_USER_CREATED == 1 )); then userdel cloudflared >/dev/null 2>&1 || true; fi
+    if (( CLOUDFLARED_GROUP_CREATED == 1 )); then groupdel cloudflared >/dev/null 2>&1 || true; fi
     systemctl daemon-reload 2>/dev/null || true
+    systemctl restart ttyd 2>/dev/null || true
     nginx -t >/dev/null 2>&1 && systemctl reload nginx 2>/dev/null || true
     systemctl restart php8.3-fpm php7.4-fpm 2>/dev/null || true
   fi
@@ -83,6 +88,9 @@ backup_path /etc/default/ttyd
 backup_path /etc/systemd/system/ttyd.service.d
 backup_path /etc/systemd/system/php8.3-fpm.service.d/orbitz-cron.conf
 backup_path /etc/systemd/system/php7.4-fpm.service.d/orbitz-cron.conf
+backup_path /etc/systemd/system/cloudflared.service
+backup_path /etc/php/7.4/fpm/pool.d/www.conf
+backup_path /etc/php/8.3/fpm/pool.d/www.conf
 backup_path /etc/phpmyadmin/conf.d/orbitz-sso.php
 backup_path /usr/local/lib/orbitz/phpmyadmin-signon.php
 backup_path /etc/orbitz-panel
@@ -136,6 +144,20 @@ log 'Membuat akun layanan dan direktori hosting'
 if ! id orbitz-proxy >/dev/null 2>&1; then useradd --system --no-create-home --shell /usr/sbin/nologin orbitz-proxy; fi
 if ! getent group orbitz-terminal >/dev/null; then groupadd --system orbitz-terminal; fi
 usermod -a -G orbitz-terminal,www-data orbitz-proxy
+
+# Cloudflare Tunnel service account.
+if ! getent group cloudflared >/dev/null 2>&1; then
+  groupadd --system cloudflared
+  CLOUDFLARED_GROUP_CREATED=1
+fi
+if ! id cloudflared >/dev/null 2>&1; then
+  useradd --system --gid cloudflared --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin cloudflared
+  CLOUDFLARED_USER_CREATED=1
+fi
+if ! id -nG cloudflared | tr ' ' '\n' | grep -Fxq cloudflared; then
+  usermod -a -G cloudflared cloudflared
+fi
+[[ -s /etc/nginx/nginx.conf ]] || die 'File /etc/nginx/nginx.conf tidak ditemukan setelah instalasi paket Nginx. Pulihkan nginx-common lalu jalankan ulang installer.'
 if ! grep -qE '^[[:space:]]*user[[:space:]]+orbitz-proxy;' /etc/nginx/nginx.conf; then
   sed -i -E 's/^[[:space:]]*user[[:space:]]+[^;]+;/user orbitz-proxy;/' /etc/nginx/nginx.conf
 fi
@@ -145,7 +167,7 @@ install -d -o root -g root -m 0755 "$DOMAIN_DIR"
 install -d -o root -g root -m 0755 /home/orbitz/.trash-domains /home/orbitz/.orbitz-delete-staging
 install -d -o root -g root -m 0755 /var/lib/orbitz-cron
 install -d -o root -g root -m 0755 /etc/cloudflared
-install -d -o root -g root -m 0755 /var/backups/orbitz-ssl
+install -d -o root -g root -m 0700 /var/backups/orbitz-ssl
 
 log 'Menyiapkan database Orbitz tanpa data produksi'
 DB_NAME=orbitz_panel
@@ -162,6 +184,7 @@ DB_USER_CREATED=1
 
 log 'Membuat konfigurasi rahasia dan key Sodium baru'
 install -d -o root -g www-data -m 0750 "$CONF_DIR"
+install -d -o root -g root -m 0700 "$CONF_DIR/ssl"
 install -d -o root -g www-data -m 0750 "$LIB_DIR"
 install -d -o root -g www-data -m 0750 "$LOGO_DIR"
 php8.3 -r '$p=$argv[1]; $s="<?php\nreturn [\n  \x27db_host\x27 => \x27localhost\x27,\n  \x27db_name\x27 => \x27orbitz_panel\x27,\n  \x27db_user\x27 => \x27orbitz_app\x27,\n  \x27db_pass\x27 => \x27".addslashes($p)."\x27,\n];\n"; file_put_contents("/etc/orbitz-panel/config.php",$s,LOCK_EX);' "$DB_PASS"
@@ -177,6 +200,8 @@ ADMIN_HASH="$(php8.3 -r 'echo password_hash($argv[1], PASSWORD_DEFAULT);' "$ADMI
 log 'Memasang file aplikasi MASTER dan logo'
 install -d -o root -g www-data -m 0750 "$APP_DIR"
 cp -a "$SCRIPT_DIR/app/public/." "$APP_DIR/"
+install -d -o root -g www-data -m 0750 "$APP_DIR/includes"
+cp -a "$SCRIPT_DIR/app/includes/." "$APP_DIR/includes/"
 chown -R root:www-data "$APP_DIR"
 find "$APP_DIR" -type d -exec chmod 0750 {} +
 find "$APP_DIR" -type f -name '*.php' -exec chmod 0640 {} +
@@ -192,6 +217,9 @@ visudo -c
 log 'Memasang konfigurasi Nginx panel'
 install -o root -g root -m 0644 "$SCRIPT_DIR/nginx/orbitz-panel" /etc/nginx/sites-available/orbitz-panel
 ln -sfn /etc/nginx/sites-available/orbitz-panel /etc/nginx/sites-enabled/orbitz-panel
+
+log 'Memasang unit service Cloudflare Tunnel'
+install -o root -g root -m 0644 "$SCRIPT_DIR/systemd/cloudflared.service" /etc/systemd/system/cloudflared.service
 
 log 'Memasang konfigurasi PHP-FPM untuk kedua versi'
 for ver in 7.4 8.3; do
@@ -221,7 +249,8 @@ install -o root -g root -m 0644 "$SCRIPT_DIR/phpmyadmin-sso/phpmyadmin-signon.ph
 
 log 'Mengaktifkan layanan dan validasi konfigurasi'
 systemctl daemon-reload
-systemctl enable --now ttyd
+systemctl enable ttyd
+systemctl restart ttyd
 systemctl restart php8.3-fpm php7.4-fpm
 nginx -t
 systemctl reload nginx
@@ -231,6 +260,14 @@ for sock in /run/php/php8.3-fpm.sock /run/php/php7.4-fpm.sock /run/orbitz-termin
   for _ in {1..10}; do [[ -S "$sock" ]] && break; sleep 1; done
   [[ -S "$sock" ]] || die "Socket tidak muncul: $sock"
 done
+
+systemctl cat ttyd | grep -Fq "/etc/systemd/system/ttyd.service.d/runtime.conf" \
+  || die "Drop-in konfigurasi ttyd tidak aktif."
+
+TTYD_SOCKET_OWNER="$(stat -c '%U:%G' /run/orbitz-terminal/ttyd.sock)"
+[[ "$TTYD_SOCKET_OWNER" == "orbitz-proxy:orbitz-proxy" ]] \
+  || die "Pemilik socket ttyd salah: $TTYD_SOCKET_OWNER"
+
 ss -lnt | grep -Eq ":${PANEL_PORT}[[:space:]]" || die "Nginx belum listen pada port ${PANEL_PORT}."
 
 log 'Pemeriksaan akhir'
