@@ -277,6 +277,7 @@ ss -lnt | grep -Eq ":${PANEL_PORT}[[:space:]]" || die "Nginx belum listen pada p
 log 'Pemeriksaan akhir'
 php8.3 -l "$APP_DIR/login.php" >/dev/null
 php8.3 -l "$APP_DIR/module.php" >/dev/null
+php8.3 -l "$APP_DIR/logo.php" >/dev/null
 php8.3 -l /etc/phpmyadmin/conf.d/orbitz-sso.php >/dev/null
 php8.3 -l "$LIB_DIR/phpmyadmin-signon.php" >/dev/null
 systemctl is-active --quiet nginx mariadb php8.3-fpm php7.4-fpm ttyd cron || die 'Ada layanan inti yang tidak aktif.'
