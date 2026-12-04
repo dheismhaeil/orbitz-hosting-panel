@@ -69,6 +69,8 @@ backup_path(){
 
 need_root
 [[ -f "$SCRIPT_DIR/schema.sql" && -d "$SCRIPT_DIR/app/public" ]] || die 'Jalankan installer dari folder hasil ekstrak paket Orbitz.'
+[[ -s "$SCRIPT_DIR/assets/logo.png" ]] || die 'Logo default assets/logo.png tidak ditemukan atau kosong.'
+php8.3 -r '$i=@getimagesize($argv[1]); if (!$i || $i[2] !== IMAGETYPE_PNG) { fwrite(STDERR, "Logo default harus berupa PNG valid.\\n"); exit(1); }' "$SCRIPT_DIR/assets/logo.png" || die 'File logo default bukan PNG valid.'
 [[ "$(dpkg --print-architecture)" == arm64 ]] || die 'Installer ini ditargetkan untuk Armbian ARM64 (arm64).'
 . /etc/os-release
 [[ "${ID:-}" == ubuntu || "${ID_LIKE:-}" == *ubuntu* ]] || die 'OS harus berbasis Ubuntu.'
@@ -207,6 +209,8 @@ find "$APP_DIR" -type d -exec chmod 0750 {} +
 find "$APP_DIR" -type f -name '*.php' -exec chmod 0640 {} +
 find "$APP_DIR/assets" -type f -exec chmod 0644 {} +
 install -m 0644 -o root -g root "$SCRIPT_DIR/assets/logo.png" "$LOGO_DIR/logo.png"
+[[ -s "$LOGO_DIR/logo.png" ]] || die 'Logo default gagal disalin ke direktori logo.'
+php8.3 -r '$i=@getimagesize($argv[1]); if (!$i || $i[2] !== IMAGETYPE_PNG) { fwrite(STDERR, "Logo hasil instalasi tidak valid.\\n"); exit(1); }' "$LOGO_DIR/logo.png" || die 'Validasi logo hasil instalasi gagal.'
 install -o root -g www-data -m 0640 "$SCRIPT_DIR/config/terminal-auth.php" "$CONF_DIR/terminal-auth.php"
 
 log 'Memasang helper dan sudoers'
