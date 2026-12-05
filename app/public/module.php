@@ -1386,9 +1386,11 @@ if ($key === 'cloudflare') {
   <hr style="margin:24px 0;border:0;border-top:1px solid var(--oz-border,#e2e8f0)">
   <h3>Informasi Panel</h3>
   <div class="info-row"><span>Nama Panel</span><strong>Orbitz Hosting Panel</strong></div>
-  <div class="info-row"><span>Developer</span><strong>PT Orbitz Digital Akses</strong></div>
+  <div class="info-row"><span>Pengembang</span><strong>DheIsMhaeil</strong></div>
+  <div class="info-row"><span>Perusahaan</span><strong>PT Orbitz Digital Akses</strong></div>
   <div class="info-row"><span>Brand</span><strong>Orbitz Network</strong></div>
-  <div class="info-row"><span>Copyright</span><strong>© <?= date('Y') ?> Orbitz Network</strong></div>
+  <div class="info-row"><span>YouTube</span><strong><a href="https://youtube.com/dheismhaeil" target="_blank" rel="noopener noreferrer">youtube.com/dheismhaeil</a></strong></div>
+  <div class="info-row"><span>Copyright</span><strong>© <?= date('Y') ?> PT Orbitz Digital Akses. All rights reserved.</strong></div>
 </section>
 
 <?php elseif ($key === 'cloudflare'): ?>
