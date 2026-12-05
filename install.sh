@@ -66,6 +66,16 @@ backup_path(){
     mark_created "$p"
   fi
 }
+# Package-managed configuration files may be created by APT after this point.
+# Back up only files that already exist; never mark absent package files as
+# installer-created, otherwise rollback would delete files installed by APT.
+backup_existing_path(){
+  local p="$1"
+  if [[ -e "$p" || -L "$p" ]]; then
+    mkdir -p "$STAGE/backup/$(dirname "${p#/}")"
+    cp -a "$p" "$STAGE/backup/${p#/}"
+  fi
+}
 
 need_root
 [[ -f "$SCRIPT_DIR/schema.sql" && -d "$SCRIPT_DIR/app/public" ]] || die 'Jalankan installer dari folder hasil ekstrak paket Orbitz.'
@@ -84,14 +94,14 @@ if [[ -e "$APP_DIR" || -e "$CONF_DIR" || -e /etc/nginx/sites-available/orbitz-pa
 fi
 
 # Simpan konfigurasi yang akan disentuh sebelum perubahan pertama.
-backup_path /etc/nginx/nginx.conf
-backup_path /etc/default/ttyd
+backup_existing_path /etc/nginx/nginx.conf
+backup_existing_path /etc/default/ttyd
 backup_path /etc/systemd/system/ttyd.service.d
 backup_path /etc/systemd/system/php8.3-fpm.service.d/orbitz-cron.conf
 backup_path /etc/systemd/system/php7.4-fpm.service.d/orbitz-cron.conf
 backup_path /etc/systemd/system/cloudflared.service
-backup_path /etc/php/7.4/fpm/pool.d/www.conf
-backup_path /etc/php/8.3/fpm/pool.d/www.conf
+backup_existing_path /etc/php/7.4/fpm/pool.d/www.conf
+backup_existing_path /etc/php/8.3/fpm/pool.d/www.conf
 backup_path /etc/phpmyadmin/conf.d/orbitz-sso.php
 backup_path /usr/local/lib/orbitz/phpmyadmin-signon.php
 backup_path /etc/orbitz-panel
