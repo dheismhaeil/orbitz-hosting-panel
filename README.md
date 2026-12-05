@@ -22,6 +22,21 @@ Gunakan perangkat dengan RAM dan media penyimpanan yang memadai. Kapasitas RAM 1
 
 ## Persiapan instalasi
 
+Sebelum menjalankan installer, perbarui daftar paket dan paket sistem terlebih dahulu agar dependensi yang dipasang menggunakan versi terbaru yang tersedia dari repository Armbian/Ubuntu:
+
+```bash
+apt update
+apt upgrade -y
+```
+
+Jika proses upgrade meminta konfirmasi layanan atau konfigurasi, periksa pilihan yang ditampilkan sebelum melanjutkan. Setelah proses selesai, disarankan reboot jika ada pembaruan kernel atau komponen sistem inti:
+
+```bash
+reboot
+```
+
+Setelah server aktif kembali, login melalui SSH sebagai `root`, lalu lanjutkan instalasi.
+
 1. Siapkan Armbian fresh 64-bit berbasis Ubuntu 24.04 Noble.
 2. Pastikan perangkat memiliki koneksi internet dan DNS berfungsi.
 3. Login melalui SSH sebagai `root`.
