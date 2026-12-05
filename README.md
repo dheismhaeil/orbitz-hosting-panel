@@ -1,6 +1,8 @@
-# Orbitz Hosting Panel — Testing Build
+# Orbitz Hosting Panel
 
-Repository ini berisi paket **pengujian** Orbitz Hosting Panel untuk instalasi baru Armbian berbasis Ubuntu 24.04 (Noble) ARM64. Paket mengambil source aplikasi dari salinan MASTER, tetapi tidak membawa database pelanggan, konfigurasi rahasia, token Cloudflare, sertifikat SSL, maupun kredensial produksi.
+**Testing Build** untuk instalasi baru Armbian berbasis Ubuntu 24.04 (Noble) ARM64.
+
+Repository ini berisi paket pengujian Orbitz Hosting Panel. Paket mengambil source aplikasi dari salinan MASTER, tetapi tidak membawa database pelanggan, konfigurasi rahasia, token Cloudflare, sertifikat SSL, maupun kredensial produksi.
 
 > **Status: TESTING / BELUM RILIS PRODUKSI.** Jalankan hanya pada perangkat Armbian fresh atau mesin uji. Jangan jalankan pada server MASTER atau server yang sudah memiliki konfigurasi Nginx, MariaDB, PHP-FPM, phpMyAdmin, atau Orbitz Panel yang perlu dipertahankan.
 
@@ -31,8 +33,8 @@ Disarankan menggunakan media penyimpanan dan RAM yang memadai. Pengujian pada pe
 Clone repository:
 
 ```bash
-git clone https://github.com/dheismhaeil/orbitz-hosting-panel-testing.git
-cd orbitz-hosting-panel-testing
+git clone https://github.com/dheismhaeil/orbitz-hosting-panel.git
+cd orbitz-hosting-panel
 ```
 
 Jalankan installer:
@@ -136,4 +138,4 @@ Sebelum membagikan log, sensor alamat publik, password, token, cookie, private k
 
 ## Status pengujian
 
-Repository ini merupakan kanal pengujian. Instalasi bersih pada Armbian fresh dan pengujian end-to-end semua fitur masih harus dilakukan sebelum dinyatakan stabil atau dipakai untuk produksi.
+Repository `orbitz-hosting-panel` merupakan kanal pengembangan dan pengujian Orbitz Hosting Panel. Instalasi bersih pada Armbian fresh dan pengujian end-to-end semua fitur masih harus dilakukan sebelum dinyatakan stabil atau dipakai untuk produksi.
