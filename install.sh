@@ -136,7 +136,7 @@ log 'Memastikan modul PHP dan layanan aktif'
 for ext in pdo_mysql mysqli sodium curl mbstring xml zip gd intl; do
   php8.3 -m | grep -qi "^${ext}$" || die "Ekstensi PHP 8.3 tidak tersedia: $ext"
 done
-php7.4 -m | grep -qi '^pdo_mysql
+php7.4 -m | grep -qi '^pdo_mysql$' || die 'Ekstensi PDO MySQL PHP 7.4 tidak tersedia.'
 # Ensure services are running before database initialization.
 systemctl enable --now mariadb nginx cron php8.3-fpm php7.4-fpm
 
