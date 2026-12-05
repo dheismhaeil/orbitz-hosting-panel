@@ -20,6 +20,20 @@ Repository ini merupakan repository utama pengembangan dan distribusi Orbitz Hos
 
 Gunakan perangkat dengan RAM dan media penyimpanan yang memadai. Kapasitas RAM 1 GB dan eMMC memiliki keterbatasan sumber daya; pantau penggunaan memori dan ruang penyimpanan sesuai beban layanan.
 
+## Image Armbian yang direkomendasikan
+
+Untuk instalasi pada perangkat yang kompatibel, gunakan image **Armbian 25.05.0 Noble** berikut:
+
+- Versi image: Armbian 25.05.0
+- Basis sistem: Ubuntu 24.04 LTS (Noble)
+- Target perangkat: Amlogic S905X
+- Kernel: 6.1.137
+- Varian: Server (tanpa desktop)
+
+**[Download Armbian 25.05.0 Noble – Amlogic S905X (MediaFire)](https://www.mediafire.com/file/c5ki8gu5cju2qbr/Armbian_25.05.0_amlogic_s905x_noble_6.1.137_server_2025.05.05.img.gz/file?action=check)**
+
+> **Penting:** image ini ditujukan untuk perangkat berbasis Amlogic S905X yang kompatibel. Pastikan image sesuai dengan model dan konfigurasi perangkat sebelum melakukan flashing. Jangan gunakan image ini pada perangkat dengan chipset atau device tree yang berbeda hanya karena sama-sama menggunakan Armbian.
+
 ## Persiapan instalasi
 
 Sebelum menjalankan installer, perbarui daftar paket dan paket sistem terlebih dahulu agar dependensi yang dipasang menggunakan versi terbaru yang tersedia dari repository Armbian/Ubuntu:
