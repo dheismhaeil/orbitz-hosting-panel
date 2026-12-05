@@ -1,32 +1,33 @@
 # Orbitz Hosting Panel
 
-**Testing Build** untuk instalasi baru Armbian berbasis Ubuntu 24.04 (Noble) ARM64.
+**Orbitz Hosting Panel** adalah panel pengelolaan hosting berbasis web untuk Armbian 64-bit dengan Ubuntu 24.04 LTS (Noble).
 
-Repository ini berisi paket pengujian Orbitz Hosting Panel. Paket mengambil source aplikasi dari salinan MASTER, tetapi tidak membawa database pelanggan, konfigurasi rahasia, token Cloudflare, sertifikat SSL, maupun kredensial produksi.
+Repository ini merupakan repository utama pengembangan dan distribusi Orbitz Hosting Panel. Source aplikasi tidak menyertakan database pelanggan, konfigurasi rahasia, token Cloudflare, sertifikat SSL, maupun kredensial server.
 
-> **Status: TESTING / BELUM RILIS PRODUKSI.** Jalankan hanya pada perangkat Armbian fresh atau mesin uji. Jangan jalankan pada server MASTER atau server yang sudah memiliki konfigurasi Nginx, MariaDB, PHP-FPM, phpMyAdmin, atau Orbitz Panel yang perlu dipertahankan.
+> **Status: STABLE / SIAP DIGUNAKAN.** Ikuti petunjuk instalasi dan keamanan di bawah ini. Installer ditujukan untuk instalasi baru pada perangkat Armbian yang memenuhi persyaratan. Jangan jalankan pada server yang sudah memiliki konfigurasi Nginx, MariaDB, PHP-FPM, phpMyAdmin, atau Orbitz Panel yang perlu dipertahankan tanpa melakukan pencadangan dan pemeriksaan terlebih dahulu.
 
-## Target dan konfigurasi awal
+## Persyaratan dan konfigurasi awal
 
 - OS: Armbian berbasis Ubuntu 24.04 LTS (Noble), arsitektur `arm64`.
-- Panel: Nginx, port awal `8081`, listen pada seluruh interface.
-- Database panel: MariaDB lokal; database dan user aplikasi dibuat baru saat instalasi.
+- Web server: Nginx, port awal `8081`, listen pada seluruh interface.
+- Database panel: MariaDB lokal; database dan user aplikasi dibuat saat instalasi.
 - PHP hosting: PHP 7.4 dan PHP 8.3.
 - PHP panel dan phpMyAdmin: PHP 8.3.
 - Zona waktu: `Asia/Jakarta`.
 - Admin awal: `ORBITZ`.
-- Password awal: `1234@` — segera ubah setelah login pertama.
+- Password awal: `1234@` — wajib segera diganti setelah login pertama.
 - Alamat IP: mengikuti DHCP server; installer tidak mengubah konfigurasi jaringan.
 
-## Persiapan
+Gunakan perangkat dengan RAM dan media penyimpanan yang memadai. Kapasitas RAM 1 GB dan eMMC memiliki keterbatasan sumber daya; pantau penggunaan memori dan ruang penyimpanan sesuai beban layanan.
+
+## Persiapan instalasi
 
 1. Siapkan Armbian fresh 64-bit berbasis Ubuntu 24.04 Noble.
 2. Pastikan perangkat memiliki koneksi internet dan DNS berfungsi.
 3. Login melalui SSH sebagai `root`.
-4. Pastikan port TCP `8081` dapat diakses dari jaringan lokal.
-5. Pastikan tidak ada instalasi Orbitz Panel lama atau konfigurasi panel dengan nama yang sama.
-
-Disarankan menggunakan media penyimpanan dan RAM yang memadai. Pengujian pada perangkat RAM 1 GB/eMMC harus dipantau karena proses instalasi paket dan layanan dapat membutuhkan memori sementara.
+4. Pastikan port TCP `8081` dapat diakses dari jaringan yang diperlukan.
+5. Pastikan tidak ada instalasi Orbitz Panel lama atau konfigurasi layanan yang akan tertimpa.
+6. Buat cadangan data penting sebelum melakukan instalasi atau perubahan sistem.
 
 ## Instalasi
 
@@ -50,24 +51,22 @@ Jika installer berhenti karena pemeriksaan preflight, baca pesan error terlebih 
 
 ## Login pertama
 
-Setelah installer menyatakan berhasil, buka alamat berikut dari perangkat dalam jaringan yang sama:
+Setelah installer menyatakan berhasil, buka alamat berikut dari perangkat yang dapat menjangkau server:
 
 ```text
 http://IP-ARMbian:8081
 ```
 
-Gunakan:
+Kredensial awal:
 
 ```text
 Username: ORBITZ
 Password: 1234@
 ```
 
-Segera ubah password admin melalui panel setelah berhasil login. IP yang dicetak installer adalah IP yang terdeteksi saat proses instalasi; jika DHCP mengganti alamatnya, gunakan IP terbaru dari router atau jalankan `hostname -I` pada Armbian.
+**Penting:** segera ubah password admin awal setelah berhasil login. Jangan biarkan kredensial bawaan tetap digunakan. IP yang dicetak installer adalah IP yang terdeteksi saat proses instalasi; jika DHCP mengganti alamatnya, gunakan IP terbaru dari router atau jalankan `hostname -I` pada Armbian.
 
-## Fitur yang perlu diuji
-
-Build ini ditujukan untuk pengujian fungsi berikut:
+## Fitur Orbitz Hosting Panel
 
 - Login, logout, dan perubahan password admin.
 - Penambahan, pengubahan, dan penghapusan domain.
@@ -80,9 +79,11 @@ Build ini ditujukan untuk pengujian fungsi berikut:
 - Pengaturan Cloudflare Tunnel.
 - Pengubahan port panel.
 
-Tidak semua fitur dinyatakan lulus hanya karena instalasi berhasil. Catat hasil uji, log, dan langkah reproduksi untuk setiap masalah.
+Ketersediaan fitur tertentu bergantung pada konfigurasi server, izin sistem, konektivitas jaringan, dan layanan pendukung yang terpasang.
 
 ## Pemeriksaan layanan
+
+Periksa status layanan:
 
 ```bash
 systemctl --no-pager --full status nginx mariadb php8.3-fpm php7.4-fpm ttyd cron
@@ -113,18 +114,20 @@ Log yang berguna:
 journalctl -u nginx -u mariadb -u php8.3-fpm -u php7.4-fpm -u ttyd -n 150 --no-pager
 ```
 
-## Keamanan dan batasan pengujian
+## Keamanan dan pemeliharaan
 
 - Password database aplikasi dibuat acak pada saat instalasi.
 - Password admin disimpan dalam bentuk hash, bukan plaintext di database.
 - Kunci enkripsi database hosting dibuat baru pada saat instalasi.
-- Data pelanggan dan kredensial dari MASTER tidak disertakan.
+- Data pelanggan dan kredensial server tidak disertakan di repository.
 - phpMyAdmin dibatasi untuk alamat IPv4 private/LAN sesuai konfigurasi Nginx paket.
-- Jangan membuka port panel atau phpMyAdmin langsung ke internet tanpa rancangan keamanan tambahan.
-- Ganti password admin awal sebelum penggunaan lebih lanjut.
-- Jangan mengunggah file konfigurasi rahasia, database produksi, `db-key.bin`, token Cloudflare, private key, atau sertifikat ke repository.
+- Jangan membuka port panel atau phpMyAdmin langsung ke internet tanpa pengamanan akses yang sesuai.
+- Ganti password admin awal sebelum menggunakan panel lebih lanjut.
+- Lakukan backup database dan data website secara berkala, serta uji proses pemulihannya.
+- Jaga sistem operasi dan seluruh paket tetap diperbarui.
+- Jangan mengunggah file konfigurasi rahasia, database pelanggan, `db-key.bin`, token Cloudflare, private key, atau sertifikat ke repository.
 
-## Troubleshooting dan pelaporan bug
+## Troubleshooting dan pelaporan masalah
 
 Saat melaporkan masalah, sertakan:
 
@@ -136,6 +139,6 @@ Saat melaporkan masalah, sertakan:
 
 Sebelum membagikan log, sensor alamat publik, password, token, cookie, private key, dan data pelanggan.
 
-## Status pengujian
+## Repository dan pengembangan
 
-Repository `orbitz-hosting-panel` merupakan kanal pengembangan dan pengujian Orbitz Hosting Panel. Instalasi bersih pada Armbian fresh dan pengujian end-to-end semua fitur masih harus dilakukan sebelum dinyatakan stabil atau dipakai untuk produksi.
+Repository `orbitz-hosting-panel` merupakan repository utama Orbitz Hosting Panel. Perubahan selanjutnya dikembangkan dan dipelihara melalui repository ini. Simpan konfigurasi produksi, kredensial, backup, dan data pelanggan di luar repository.
