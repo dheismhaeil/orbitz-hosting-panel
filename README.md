@@ -142,3 +142,12 @@ Sebelum membagikan log, sensor alamat publik, password, token, cookie, private k
 ## Repository dan pengembangan
 
 Repository `orbitz-hosting-panel` merupakan repository utama Orbitz Hosting Panel. Perubahan selanjutnya dikembangkan dan dipelihara melalui repository ini. Simpan konfigurasi produksi, kredensial, backup, dan data pelanggan di luar repository.
+
+## Pengembang dan hak cipta
+
+- **Pengembang:** DheIsMhaeil
+- **Perusahaan:** PT Orbitz Digital Akses
+- **Brand:** Orbitz Network
+- **YouTube:** [youtube.com/dheismhaeil](https://youtube.com/dheismhaeil)
+
+© 2026 PT Orbitz Digital Akses. All rights reserved.
