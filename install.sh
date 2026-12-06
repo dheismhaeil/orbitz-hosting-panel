@@ -297,7 +297,11 @@ TTYD_SOCKET_OWNER="$(stat -c '%U:%G' /run/orbitz-terminal/ttyd.sock)"
   || die "Pemilik socket ttyd salah: $TTYD_SOCKET_OWNER"
 
 ss -lnt | grep -Eq ":${PANEL_PORT}[[:space:]]" || die "Nginx belum listen pada port ${PANEL_PORT}."
-curl -fsS http://127.0.0.1/ | grep -q 'ORBITZ' || die 'Landing page Orbitz tidak merespons pada port 80.'
+LANDING_RESPONSE="$STAGE/landing-response.html"
+curl -fsS --max-time 10 -o "$LANDING_RESPONSE" http://127.0.0.1/ \
+  || die 'Landing page Orbitz gagal diakses pada port 80.'
+grep -q 'ORBITZ' "$LANDING_RESPONSE" \
+  || die 'Penanda ORBITZ tidak ditemukan pada landing page.'
 [[ "$(cat "$DEFAULT_DIR/panel-port.txt")" == "$PANEL_PORT" ]] || die 'File port dinamis landing page tidak sesuai.'
 
 log 'Pemeriksaan akhir'
