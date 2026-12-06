@@ -227,7 +227,7 @@ install -m 0644 -o root -g root "$SCRIPT_DIR/assets/logo.png" "$LOGO_DIR/logo.pn
 install -d -o root -g root -m 0755 "$DEFAULT_DIR"
 install -m 0644 -o root -g root "$SCRIPT_DIR/default-page/index.html" "$DEFAULT_DIR/index.html"
 install -m 0644 -o root -g root "$SCRIPT_DIR/assets/logo.png" "$DEFAULT_DIR/logo.png"
-printf '%s\\n' "$PANEL_PORT" > "$DEFAULT_DIR/panel-port.txt"
+printf '%s\n' "$PANEL_PORT" > "$DEFAULT_DIR/panel-port.txt"
 chmod 0644 "$DEFAULT_DIR/panel-port.txt"
 [[ -s "$LOGO_DIR/logo.png" ]] || die 'Logo default gagal disalin ke direktori logo.'
 php8.3 -r '$i=@getimagesize($argv[1]); if (!$i || $i[2] !== IMAGETYPE_PNG) { fwrite(STDERR, "Logo hasil instalasi tidak valid.\\n"); exit(1); }' "$LOGO_DIR/logo.png" || die 'Validasi logo hasil instalasi gagal.'
