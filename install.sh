@@ -158,7 +158,7 @@ timedatectl set-timezone "$TIMEZONE"
 log 'Memasang repository PHP Sury untuk PHP 7.4 dan 8.3'
 apt-get update
 DEBIAN_FRONTEND=noninteractive apt-get install -y ca-certificates curl wget gnupg lsb-release apt-transport-https software-properties-common
-install -d -m 0755 /etc/apt/keyrings
+ensure_dir /etc/apt/keyrings root root 0755
 curl -fsSL https://packages.sury.org/php/apt.gpg | gpg --dearmor --yes -o /etc/apt/keyrings/sury-php.gpg
 chmod 0644 /etc/apt/keyrings/sury-php.gpg
 printf 'deb [arch=arm64 signed-by=/etc/apt/keyrings/sury-php.gpg] https://packages.sury.org/php/ %s main\n' "$VERSION_CODENAME" > /etc/apt/sources.list.d/sury-php.list
@@ -175,7 +175,7 @@ apt-get install -y nginx mariadb-server cron sudo python3 python3-venv \
 
 # Cloudflared official Cloudflare APT repository.
 log 'Memasang cloudflared dari repository resmi Cloudflare'
-install -d -m 0755 /usr/share/keyrings
+ensure_dir /usr/share/keyrings root root 0755
 curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg | gpg --dearmor --yes -o /usr/share/keyrings/cloudflare-main.gpg
 chmod 0644 /usr/share/keyrings/cloudflare-main.gpg
 printf 'deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] https://pkg.cloudflare.com/cloudflared any main\n' > /etc/apt/sources.list.d/cloudflared.list
@@ -242,10 +242,10 @@ DB_USER_EXISTS="$("${DB_ROOT_CMD[@]}" -Nse "SELECT COUNT(*) FROM mysql.user WHER
 [[ "$DB_EXISTS" == "0" ]] || die "Database ${DB_NAME} sudah ada; menolak menghapus atau menimpa data."
 [[ "$DB_USER_EXISTS" == "0" ]] || die "User database ${DB_USER}@localhost sudah ada; menolak mengubah akun yang sudah ada."
 # Arm rollback before each DDL operation so partial success is cleaned up.
-DB_CREATED=1
 "${DB_ROOT_CMD[@]}" -e "CREATE DATABASE \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-DB_USER_CREATED=1
+DB_CREATED=1
 "${DB_ROOT_CMD[@]}" -e "CREATE USER '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASS}';"
+DB_USER_CREATED=1
 "${DB_ROOT_CMD[@]}" -e "GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_USER}'@'localhost'; FLUSH PRIVILEGES;"
 "${DB_ROOT_CMD[@]}" "$DB_NAME" < "$SCRIPT_DIR/schema.sql"
 
