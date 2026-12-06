@@ -91,7 +91,7 @@
         const response = await fetch("/panel-port.txt", { cache: "no-store" });
         if (!response.ok) throw new Error("Konfigurasi port tidak tersedia");
         const portText = (await response.text()).trim();
-        if (!/^\\d{4,5}$/.test(portText)) throw new Error("Port panel tidak valid");
+        if (!/^\d{4,5}$/.test(portText)) throw new Error("Port panel tidak valid");
         const port = Number(portText);
         if (port < 1024 || port > 65535) throw new Error("Port panel di luar rentang");
         link.href = window.location.protocol + "//" +
