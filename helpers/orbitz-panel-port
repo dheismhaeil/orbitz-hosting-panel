@@ -98,7 +98,7 @@ if not active:
 try:
     PORT_FILE.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
     temp_port_file = PORT_FILE.with_name(PORT_FILE.name + '.tmp')
-    temp_port_file.write_text(f'{new_port}\\n')
+    temp_port_file.write_text(f'{new_port}\n')
     temp_port_file.chmod(0o644)
     temp_port_file.replace(PORT_FILE)
 except OSError as exc:
