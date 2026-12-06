@@ -18,11 +18,16 @@ ADMIN_PASS='1234@'
 TIMEZONE=Asia/Jakarta
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 STAGE="$(mktemp -d /tmp/orbitz-install.XXXXXX)"
-CHANGED=0
 DB_CREATED=0
 DB_USER_CREATED=0
+ORBITZ_PROXY_USER_CREATED=0
+ORBITZ_PROXY_GROUP_CREATED=0
+ORBITZ_TERMINAL_GROUP_CREATED=0
 CLOUDFLARED_GROUP_CREATED=0
 CLOUDFLARED_USER_CREATED=0
+ORBITZ_PROXY_GROUPS_BEFORE=""
+CLOUDFLARED_GROUPS_BEFORE=""
+OLD_TIMEZONE=""
 
 log(){ printf '\n[ORBITZ] %s\n' "$*"; }
 die(){ printf '\n[ERROR] %s\n' "$*" >&2; exit 1; }
@@ -53,8 +58,14 @@ rollback(){
     fi
     if (( DB_CREATED == 1 )); then mariadb --protocol=socket -e "DROP DATABASE IF EXISTS orbitz_panel;" >/dev/null 2>&1 || true; fi
     if (( DB_USER_CREATED == 1 )); then mariadb --protocol=socket -e "DROP USER IF EXISTS 'orbitz_app'@'localhost';" >/dev/null 2>&1 || true; fi
-    if (( CLOUDFLARED_USER_CREATED == 1 )); then userdel cloudflared >/dev/null 2>&1 || true; fi
+    if (( ORBITZ_PROXY_USER_CREATED == 1 )); then userdel orbitz-proxy >/dev/null 2>&1 || true
+    elif [[ -n "$ORBITZ_PROXY_GROUPS_BEFORE" ]]; then usermod -G "$ORBITZ_PROXY_GROUPS_BEFORE" orbitz-proxy >/dev/null 2>&1 || true; fi
+    if (( ORBITZ_PROXY_GROUP_CREATED == 1 )); then groupdel orbitz-proxy >/dev/null 2>&1 || true; fi
+    if (( ORBITZ_TERMINAL_GROUP_CREATED == 1 )); then groupdel orbitz-terminal >/dev/null 2>&1 || true; fi
+    if (( CLOUDFLARED_USER_CREATED == 1 )); then userdel cloudflared >/dev/null 2>&1 || true
+    elif [[ -n "$CLOUDFLARED_GROUPS_BEFORE" ]]; then usermod -G "$CLOUDFLARED_GROUPS_BEFORE" cloudflared >/dev/null 2>&1 || true; fi
     if (( CLOUDFLARED_GROUP_CREATED == 1 )); then groupdel cloudflared >/dev/null 2>&1 || true; fi
+    if [[ -n "$OLD_TIMEZONE" ]]; then timedatectl set-timezone "$OLD_TIMEZONE" >/dev/null 2>&1 || true; fi
     systemctl daemon-reload 2>/dev/null || true
     systemctl restart ttyd 2>/dev/null || true
     nginx -t >/dev/null 2>&1 && systemctl reload nginx 2>/dev/null || true
@@ -65,6 +76,14 @@ rollback(){
 }
 trap rollback EXIT
 mark_created(){ printf '%s\n' "$1" >> "$STAGE/created-paths"; }
+ensure_dir(){
+  local path="$1" owner="$2" group="$3" mode="$4"
+  if [[ ! -d "$path" ]]; then
+    mark_created "$path"
+    install -d -o "$owner" -g "$group" -m "$mode" "$path"
+  fi
+}
+group_list(){ id -nG "$1" 2>/dev/null | xargs | tr ' ' ','; }
 backup_path(){
   local p="$1"
   if [[ -e "$p" || -L "$p" ]]; then
@@ -106,6 +125,11 @@ if [[ -e "$APP_DIR" || -e "$CONF_DIR" || -e /etc/nginx/sites-available/orbitz-pa
 fi
 
 # Simpan konfigurasi yang akan disentuh sebelum perubahan pertama.
+OLD_TIMEZONE="$(timedatectl show -p Timezone --value 2>/dev/null || true)"
+backup_path /etc/apt/sources.list.d/sury-php.list
+backup_path /etc/apt/keyrings/sury-php.gpg
+backup_path /etc/apt/sources.list.d/cloudflared.list
+backup_path /usr/share/keyrings/cloudflare-main.gpg
 backup_existing_path /etc/nginx/nginx.conf
 backup_existing_path /etc/default/ttyd
 backup_path /etc/systemd/system/ttyd.service.d
@@ -167,8 +191,17 @@ php7.4 -m | grep -qi '^pdo_mysql$' || die 'Ekstensi PDO MySQL PHP 7.4 tidak ters
 systemctl enable --now mariadb nginx cron php8.3-fpm php7.4-fpm
 
 log 'Membuat akun layanan dan direktori hosting'
-if ! id orbitz-proxy >/dev/null 2>&1; then useradd --system --no-create-home --shell /usr/sbin/nologin orbitz-proxy; fi
-if ! getent group orbitz-terminal >/dev/null; then groupadd --system orbitz-terminal; fi
+if id orbitz-proxy >/dev/null 2>&1; then
+  ORBITZ_PROXY_GROUPS_BEFORE="$(group_list orbitz-proxy)"
+else
+  if ! getent group orbitz-proxy >/dev/null 2>&1; then ORBITZ_PROXY_GROUP_CREATED=1; fi
+  useradd --system --no-create-home --shell /usr/sbin/nologin orbitz-proxy
+  ORBITZ_PROXY_USER_CREATED=1
+fi
+if ! getent group orbitz-terminal >/dev/null 2>&1; then
+  groupadd --system orbitz-terminal
+  ORBITZ_TERMINAL_GROUP_CREATED=1
+fi
 usermod -a -G orbitz-terminal,www-data orbitz-proxy
 
 # Cloudflare Tunnel service account.
@@ -176,7 +209,9 @@ if ! getent group cloudflared >/dev/null 2>&1; then
   groupadd --system cloudflared
   CLOUDFLARED_GROUP_CREATED=1
 fi
-if ! id cloudflared >/dev/null 2>&1; then
+if id cloudflared >/dev/null 2>&1; then
+  CLOUDFLARED_GROUPS_BEFORE="$(group_list cloudflared)"
+else
   useradd --system --gid cloudflared --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin cloudflared
   CLOUDFLARED_USER_CREATED=1
 fi
@@ -187,13 +222,15 @@ fi
 if ! grep -qE '^[[:space:]]*user[[:space:]]+orbitz-proxy;' /etc/nginx/nginx.conf; then
   sed -i -E 's/^[[:space:]]*user[[:space:]]+[^;]+;/user orbitz-proxy;/' /etc/nginx/nginx.conf
 fi
-install -d -o root -g orbitz-terminal -m 0750 /run/orbitz-terminal
-install -d -o root -g root -m 0755 /home/orbitz
-install -d -o root -g root -m 0755 "$DOMAIN_DIR"
-install -d -o root -g root -m 0755 /home/orbitz/.trash-domains /home/orbitz/.orbitz-delete-staging
-install -d -o root -g root -m 0755 /var/lib/orbitz-cron
-install -d -o root -g root -m 0755 /etc/cloudflared
-install -d -o root -g root -m 0700 /var/backups/orbitz-ssl
+# Create only missing directories; never change ownership/mode of pre-existing hosting data.
+ensure_dir /run/orbitz-terminal root orbitz-terminal 0750
+ensure_dir /home/orbitz root root 0755
+ensure_dir "$DOMAIN_DIR" root root 0755
+ensure_dir /home/orbitz/.trash-domains root root 0755
+ensure_dir /home/orbitz/.orbitz-delete-staging root root 0755
+ensure_dir /var/lib/orbitz-cron root root 0755
+ensure_dir /etc/cloudflared root root 0755
+ensure_dir /var/backups/orbitz-ssl root root 0700
 
 log 'Menyiapkan database Orbitz tanpa data produksi'
 DB_NAME=orbitz_panel
@@ -201,18 +238,22 @@ DB_USER=orbitz_app
 DB_PASS="$(openssl rand -hex 32)"
 DB_ROOT_CMD=(mariadb --protocol=socket)
 DB_EXISTS="$("${DB_ROOT_CMD[@]}" -Nse "SELECT COUNT(*) FROM information_schema.SCHEMATA WHERE SCHEMA_NAME='${DB_NAME}';")"
+DB_USER_EXISTS="$("${DB_ROOT_CMD[@]}" -Nse "SELECT COUNT(*) FROM mysql.user WHERE User='${DB_USER}' AND Host='localhost';")"
 [[ "$DB_EXISTS" == "0" ]] || die "Database ${DB_NAME} sudah ada; menolak menghapus atau menimpa data."
-"${DB_ROOT_CMD[@]}" -e "CREATE DATABASE \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+[[ "$DB_USER_EXISTS" == "0" ]] || die "User database ${DB_USER}@localhost sudah ada; menolak mengubah akun yang sudah ada."
+# Arm rollback before each DDL operation so partial success is cleaned up.
 DB_CREATED=1
-"${DB_ROOT_CMD[@]}" -e "CREATE USER '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASS}'; GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_USER}'@'localhost'; FLUSH PRIVILEGES;"
+"${DB_ROOT_CMD[@]}" -e "CREATE DATABASE \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 DB_USER_CREATED=1
+"${DB_ROOT_CMD[@]}" -e "CREATE USER '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASS}';"
+"${DB_ROOT_CMD[@]}" -e "GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_USER}'@'localhost'; FLUSH PRIVILEGES;"
 "${DB_ROOT_CMD[@]}" "$DB_NAME" < "$SCRIPT_DIR/schema.sql"
 
 log 'Membuat konfigurasi rahasia dan key Sodium baru'
-install -d -o root -g www-data -m 0750 "$CONF_DIR"
-install -d -o root -g root -m 0700 "$CONF_DIR/ssl"
-install -d -o root -g www-data -m 0750 "$LIB_DIR"
-install -d -o root -g www-data -m 0750 "$LOGO_DIR"
+ensure_dir "$CONF_DIR" root www-data 0750
+ensure_dir "$CONF_DIR/ssl" root root 0700
+ensure_dir "$LIB_DIR" root www-data 0750
+ensure_dir "$LOGO_DIR" root www-data 0750
 php8.3 -r '$p=$argv[1]; $s="<?php\nreturn [\n  \x27db_host\x27 => \x27localhost\x27,\n  \x27db_name\x27 => \x27orbitz_panel\x27,\n  \x27db_user\x27 => \x27orbitz_app\x27,\n  \x27db_pass\x27 => \x27".addslashes($p)."\x27,\n];\n"; file_put_contents("/etc/orbitz-panel/config.php",$s,LOCK_EX);' "$DB_PASS"
 chown root:www-data "$CONF_DIR/config.php"
 chmod 0640 "$CONF_DIR/config.php"
@@ -224,16 +265,16 @@ ADMIN_HASH="$(php8.3 -r 'echo password_hash($argv[1], PASSWORD_DEFAULT);' "$ADMI
 "${DB_ROOT_CMD[@]}" "$DB_NAME" -e "INSERT INTO admins (username,password) VALUES ('${ADMIN_USER}','${ADMIN_HASH}') ON DUPLICATE KEY UPDATE password=VALUES(password);"
 
 log 'Memasang file aplikasi MASTER dan logo'
-install -d -o root -g www-data -m 0750 "$APP_DIR"
+ensure_dir "$APP_DIR" root www-data 0750
 cp -a "$SCRIPT_DIR/app/public/." "$APP_DIR/"
-install -d -o root -g www-data -m 0750 "$APP_DIR/includes"
+ensure_dir "$APP_DIR/includes" root www-data 0750
 cp -a "$SCRIPT_DIR/app/includes/." "$APP_DIR/includes/"
 chown -R root:www-data "$APP_DIR"
 find "$APP_DIR" -type d -exec chmod 0750 {} +
 find "$APP_DIR" -type f -name '*.php' -exec chmod 0640 {} +
 find "$APP_DIR/assets" -type f -exec chmod 0644 {} +
 install -m 0644 -o root -g root "$SCRIPT_DIR/assets/logo.png" "$LOGO_DIR/logo.png"
-install -d -o root -g root -m 0755 "$DEFAULT_DIR"
+ensure_dir "$DEFAULT_DIR" root root 0755
 install -m 0644 -o root -g root "$SCRIPT_DIR/default-page/index.html" "$DEFAULT_DIR/index.html"
 install -m 0644 -o root -g root "$SCRIPT_DIR/assets/logo.png" "$DEFAULT_DIR/logo.png"
 printf '%s\n' "$PANEL_PORT" > "$DEFAULT_DIR/panel-port.txt"
@@ -260,7 +301,7 @@ install -o root -g root -m 0644 "$SCRIPT_DIR/systemd/cloudflared.service" /etc/s
 
 log 'Memasang konfigurasi PHP-FPM untuk kedua versi'
 for ver in 7.4 8.3; do
-  install -d -m 0755 "/etc/systemd/system/php${ver}-fpm.service.d"
+  ensure_dir "/etc/systemd/system/php${ver}-fpm.service.d" root root 0755
   install -o root -g root -m 0644 "$SCRIPT_DIR/systemd/php${ver}-fpm.service.d/orbitz-cron.conf" "/etc/systemd/system/php${ver}-fpm.service.d/orbitz-cron.conf"
   pool="/etc/php/${ver}/fpm/pool.d/www.conf"
   if [[ -f "$pool" ]]; then
@@ -275,11 +316,11 @@ done
 
 log 'Memasang ttyd dan konfigurasi socket privat'
 install -o root -g root -m 0644 "$SCRIPT_DIR/config/ttyd" /etc/default/ttyd
-install -d -m 0755 /etc/systemd/system/ttyd.service.d
+ensure_dir /etc/systemd/system/ttyd.service.d root root 0755
 install -o root -g root -m 0644 "$SCRIPT_DIR/systemd/ttyd.service.d/runtime.conf" /etc/systemd/system/ttyd.service.d/runtime.conf
 
 log 'Memasang konfigurasi phpMyAdmin SSO MASTER'
-install -d -m 0755 /etc/phpmyadmin/conf.d
+ensure_dir /etc/phpmyadmin/conf.d root root 0755
 install -o root -g root -m 0644 "$SCRIPT_DIR/phpmyadmin-sso/orbitz-sso.php" /etc/phpmyadmin/conf.d/orbitz-sso.php
 install -d -o root -g root -m 0755 "$LIB_DIR"
 install -o root -g root -m 0644 "$SCRIPT_DIR/phpmyadmin-sso/phpmyadmin-signon.php" "$LIB_DIR/phpmyadmin-signon.php"
