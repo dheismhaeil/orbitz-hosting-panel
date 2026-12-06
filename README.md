@@ -24,14 +24,14 @@ Gunakan perangkat dengan RAM dan media penyimpanan yang memadai. Kapasitas RAM 1
 
 Untuk instalasi pada perangkat yang kompatibel, gunakan image **Armbian 25.05.0 Noble** berikut:
 
-- Versi image: Armbian 25.05.0
+- Versi image: Armbian 25.05.0 HG680P
 - Basis sistem: Ubuntu 24.04 LTS (Noble)
 - Target perangkat: Amlogic S905X
 - Kernel: 6.1.137
 - Varian: Server (tanpa desktop)
 - Kredensial awal: ``` User :root Pass : 1234```
 
-**[Download Armbian 25.05.0 Noble – Amlogic S905X (MediaFire)](https://www.mediafire.com/file/c5ki8gu5cju2qbr/Armbian_25.05.0_amlogic_s905x_noble_6.1.137_server_2025.05.05.img.gz/file?action=check)**
+**[Download Armbian 25.05.0 Noble – Amlogic S905X HG680P (MediaFire)](https://www.mediafire.com/file/c5ki8gu5cju2qbr/Armbian_25.05.0_amlogic_s905x_noble_6.1.137_server_2025.05.05.img.gz/file?action=check)**
 
 > **Penting:** image ini ditujukan untuk perangkat berbasis Amlogic S905X yang kompatibel. Pastikan image sesuai dengan model dan konfigurasi perangkat sebelum melakukan flashing. Jangan gunakan image ini pada perangkat dengan chipset atau device tree yang berbeda hanya karena sama-sama menggunakan Armbian.
 
