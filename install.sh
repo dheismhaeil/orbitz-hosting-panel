@@ -9,6 +9,7 @@ CONF_DIR=/etc/orbitz-panel
 LIB_DIR=/usr/local/lib/orbitz
 HELPER_DIR=/usr/local/sbin
 LOGO_DIR=/var/lib/orbitz-panel/logo
+DEFAULT_DIR=/var/www/orbitz-default
 DOMAIN_DIR=/home/orbitz/domains
 BACKUP_ROOT=/root/orbitz-installer-backups
 PANEL_PORT=8081
@@ -80,6 +81,8 @@ backup_existing_path(){
 need_root
 [[ -f "$SCRIPT_DIR/schema.sql" && -d "$SCRIPT_DIR/app/public" ]] || die 'Jalankan installer dari folder hasil ekstrak paket Orbitz.'
 [[ -s "$SCRIPT_DIR/assets/logo.png" ]] || die 'Logo default assets/logo.png tidak ditemukan atau kosong.'
+[[ -s "$SCRIPT_DIR/default-page/index.html" ]] || die 'Halaman default-page/index.html tidak ditemukan.'
+[[ -s "$SCRIPT_DIR/nginx/orbitz-default" ]] || die 'Konfigurasi nginx/orbitz-default tidak ditemukan.'
 [[ "$(dpkg --print-architecture)" == arm64 ]] || die 'Installer ini ditargetkan untuk Armbian ARM64 (arm64).'
 . /etc/os-release
 [[ "${ID:-}" == ubuntu || "${ID_LIKE:-}" == *ubuntu* ]] || die 'OS harus berbasis Ubuntu.'
@@ -106,9 +109,13 @@ backup_path /etc/phpmyadmin/conf.d/orbitz-sso.php
 backup_path /usr/local/lib/orbitz/phpmyadmin-signon.php
 backup_path /etc/orbitz-panel
 backup_path /var/www/orbitz-panel
+backup_path "$DEFAULT_DIR"
 backup_path /var/lib/orbitz-panel/logo
 backup_path /etc/nginx/sites-available/orbitz-panel
 backup_path /etc/nginx/sites-enabled/orbitz-panel
+backup_path /etc/nginx/sites-available/orbitz-default
+backup_path /etc/nginx/sites-enabled/orbitz-default
+backup_path /etc/nginx/sites-enabled/default
 for f in "$SCRIPT_DIR"/sudoers/*; do backup_path "/etc/sudoers.d/$(basename "$f")"; done
 for f in "$SCRIPT_DIR"/helpers/orbitz-*; do backup_path "/usr/local/sbin/$(basename "$f")"; done
 
@@ -217,6 +224,11 @@ find "$APP_DIR" -type d -exec chmod 0750 {} +
 find "$APP_DIR" -type f -name '*.php' -exec chmod 0640 {} +
 find "$APP_DIR/assets" -type f -exec chmod 0644 {} +
 install -m 0644 -o root -g root "$SCRIPT_DIR/assets/logo.png" "$LOGO_DIR/logo.png"
+install -d -o root -g root -m 0755 "$DEFAULT_DIR"
+install -m 0644 -o root -g root "$SCRIPT_DIR/default-page/index.html" "$DEFAULT_DIR/index.html"
+install -m 0644 -o root -g root "$SCRIPT_DIR/assets/logo.png" "$DEFAULT_DIR/logo.png"
+printf '%s\\n' "$PANEL_PORT" > "$DEFAULT_DIR/panel-port.txt"
+chmod 0644 "$DEFAULT_DIR/panel-port.txt"
 [[ -s "$LOGO_DIR/logo.png" ]] || die 'Logo default gagal disalin ke direktori logo.'
 php8.3 -r '$i=@getimagesize($argv[1]); if (!$i || $i[2] !== IMAGETYPE_PNG) { fwrite(STDERR, "Logo hasil instalasi tidak valid.\\n"); exit(1); }' "$LOGO_DIR/logo.png" || die 'Validasi logo hasil instalasi gagal.'
 install -o root -g www-data -m 0640 "$SCRIPT_DIR/config/terminal-auth.php" "$CONF_DIR/terminal-auth.php"
@@ -226,9 +238,13 @@ for f in "$SCRIPT_DIR"/helpers/orbitz-*; do install -o root -g root -m 0755 "$f"
 for f in "$SCRIPT_DIR"/sudoers/*; do install -o root -g root -m 0440 "$f" "/etc/sudoers.d/$(basename "$f")"; done
 visudo -c
 
-log 'Memasang konfigurasi Nginx panel'
+log 'Memasang konfigurasi Nginx panel dan landing page IP'
 install -o root -g root -m 0644 "$SCRIPT_DIR/nginx/orbitz-panel" /etc/nginx/sites-available/orbitz-panel
 ln -sfn /etc/nginx/sites-available/orbitz-panel /etc/nginx/sites-enabled/orbitz-panel
+install -o root -g root -m 0644 "$SCRIPT_DIR/nginx/orbitz-default" /etc/nginx/sites-available/orbitz-default
+ln -sfn /etc/nginx/sites-available/orbitz-default /etc/nginx/sites-enabled/orbitz-default
+# Matikan hanya site bawaan paket Nginx; file konfigurasi tetap disimpan di sites-available.
+rm -f /etc/nginx/sites-enabled/default
 
 log 'Memasang unit service Cloudflare Tunnel'
 install -o root -g root -m 0644 "$SCRIPT_DIR/systemd/cloudflared.service" /etc/systemd/system/cloudflared.service
@@ -281,6 +297,8 @@ TTYD_SOCKET_OWNER="$(stat -c '%U:%G' /run/orbitz-terminal/ttyd.sock)"
   || die "Pemilik socket ttyd salah: $TTYD_SOCKET_OWNER"
 
 ss -lnt | grep -Eq ":${PANEL_PORT}[[:space:]]" || die "Nginx belum listen pada port ${PANEL_PORT}."
+curl -fsS http://127.0.0.1/ | grep -q 'ORBITZ' || die 'Landing page Orbitz tidak merespons pada port 80.'
+[[ "$(cat "$DEFAULT_DIR/panel-port.txt")" == "$PANEL_PORT" ]] || die 'File port dinamis landing page tidak sesuai.'
 
 log 'Pemeriksaan akhir'
 php8.3 -l "$APP_DIR/login.php" >/dev/null
