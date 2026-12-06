@@ -32,17 +32,24 @@ rollback(){
   rc=$?
   if (( rc != 0 )); then
     log "Instalasi gagal (exit $rc). Menjalankan rollback file konfigurasi."
-    if [[ -d "$STAGE/backup" ]]; then
-      while IFS= read -r -d '' f; do
-        rel=${f#"$STAGE/backup/"}
-        target="/$rel"
-        rm -rf -- "$target"
-        mkdir -p "$(dirname "$target")"
-        cp -a "$f" "$target"
-      done < <(find "$STAGE/backup" -type f -print0)
-    fi
+    # Remove only paths created by this installer, then restore every
+    # pre-existing path from the backup manifest. The manifest preserves
+    # whole directories and symlinks (including Nginx sites-enabled links).
     if [[ -f "$STAGE/created-paths" ]]; then
       tac "$STAGE/created-paths" | while IFS= read -r p; do rm -rf -- "$p"; done
+    fi
+    if [[ -f "$STAGE/backed-up-paths" ]]; then
+      while IFS= read -r p; do
+        [[ -n "$p" ]] || continue
+        rel=${p#/}
+        target="/$rel"
+        backup="$STAGE/backup/$rel"
+        if [[ -e "$backup" || -L "$backup" ]]; then
+          rm -rf -- "$target"
+          mkdir -p "$(dirname "$target")"
+          cp -a -- "$backup" "$target"
+        fi
+      done < <(tac "$STAGE/backed-up-paths")
     fi
     if (( DB_CREATED == 1 )); then mariadb --protocol=socket -e "DROP DATABASE IF EXISTS orbitz_panel;" >/dev/null 2>&1 || true; fi
     if (( DB_USER_CREATED == 1 )); then mariadb --protocol=socket -e "DROP USER IF EXISTS 'orbitz_app'@'localhost';" >/dev/null 2>&1 || true; fi
@@ -62,7 +69,8 @@ backup_path(){
   local p="$1"
   if [[ -e "$p" || -L "$p" ]]; then
     mkdir -p "$STAGE/backup/$(dirname "${p#/}")"
-    cp -a "$p" "$STAGE/backup/${p#/}"
+    cp -a -- "$p" "$STAGE/backup/${p#/}"
+    printf '%s\\n' "$p" >> "$STAGE/backed-up-paths"
   else
     mark_created "$p"
   fi
@@ -74,7 +82,8 @@ backup_existing_path(){
   local p="$1"
   if [[ -e "$p" || -L "$p" ]]; then
     mkdir -p "$STAGE/backup/$(dirname "${p#/}")"
-    cp -a "$p" "$STAGE/backup/${p#/}"
+    cp -a -- "$p" "$STAGE/backup/${p#/}"
+    printf '%s\\n' "$p" >> "$STAGE/backed-up-paths"
   fi
 }
 
