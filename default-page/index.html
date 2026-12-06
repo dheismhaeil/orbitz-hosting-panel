@@ -82,8 +82,26 @@
   </main>
   <script>
     document.getElementById("year").textContent = new Date().getFullYear();
-    document.getElementById("panel-link").href =
-      window.location.protocol + "//" + window.location.hostname + ":8081";
+
+    // Port panel dibaca dari file konfigurasi yang diperbarui installer/helper.
+    // Hostname dan protokol mengikuti alamat lokal yang sedang dibuka.
+    (async function () {
+      const link = document.getElementById("panel-link");
+      try {
+        const response = await fetch("/panel-port.txt", { cache: "no-store" });
+        if (!response.ok) throw new Error("Konfigurasi port tidak tersedia");
+        const portText = (await response.text()).trim();
+        if (!/^\\d{4,5}$/.test(portText)) throw new Error("Port panel tidak valid");
+        const port = Number(portText);
+        if (port < 1024 || port > 65535) throw new Error("Port panel di luar rentang");
+        link.href = window.location.protocol + "//" +
+          window.location.hostname + ":" + port + "/";
+      } catch (error) {
+        link.textContent = "Panel tidak tersedia";
+        link.removeAttribute("href");
+        link.setAttribute("aria-disabled", "true");
+      }
+    })();
   </script>
 </body>
 </html>
