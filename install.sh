@@ -70,7 +70,7 @@ backup_path(){
   if [[ -e "$p" || -L "$p" ]]; then
     mkdir -p "$STAGE/backup/$(dirname "${p#/}")"
     cp -a -- "$p" "$STAGE/backup/${p#/}"
-    printf '%s\\n' "$p" >> "$STAGE/backed-up-paths"
+    printf '%s\n' "$p" >> "$STAGE/backed-up-paths"
   else
     mark_created "$p"
   fi
@@ -83,7 +83,7 @@ backup_existing_path(){
   if [[ -e "$p" || -L "$p" ]]; then
     mkdir -p "$STAGE/backup/$(dirname "${p#/}")"
     cp -a -- "$p" "$STAGE/backup/${p#/}"
-    printf '%s\\n' "$p" >> "$STAGE/backed-up-paths"
+    printf '%s\n' "$p" >> "$STAGE/backed-up-paths"
   fi
 }
 
