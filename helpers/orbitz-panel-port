@@ -8,6 +8,7 @@ from datetime import datetime
 from pathlib import Path
 
 CONF = Path('/etc/nginx/sites-available/orbitz-panel')
+PORT_FILE = Path('/var/www/orbitz-default/panel-port.txt')
 BACKUP_DIR = Path('/root/orbitz-backup')
 
 def run(args):
@@ -93,6 +94,19 @@ if not active:
     run(['/bin/systemctl', 'reload', 'nginx'])
     fail('Port baru tidak terdeteksi aktif. Konfigurasi lama dipulihkan.')
 
+# Sinkronkan port yang dipakai tombol Control Panel pada landing page IP.
+try:
+    PORT_FILE.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+    temp_port_file = PORT_FILE.with_name(PORT_FILE.name + '.tmp')
+    temp_port_file.write_text(f'{new_port}\\n')
+    temp_port_file.chmod(0o644)
+    temp_port_file.replace(PORT_FILE)
+except OSError as exc:
+    CONF.write_text(original)
+    run(['/usr/sbin/nginx', '-t'])
+    run(['/bin/systemctl', 'reload', 'nginx'])
+    fail(f'Gagal memperbarui port landing page; konfigurasi Nginx dipulihkan: {exc}')
+
 print(f'BERHASIL: port panel berubah dari {old_port} ke {new_port}.')
-print(f'Akses panel: http://IP-SERVER:{new_port} (gunakan IP DHCP server)')
+print(f'Akses panel lokal: http://IP-SERVER:{new_port} (landing page IP ikut diperbarui)')
 print(f'Backup: {backup}')
