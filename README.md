@@ -29,6 +29,7 @@ Untuk instalasi pada perangkat yang kompatibel, gunakan image **Armbian 25.05.0 
 - Target perangkat: Amlogic S905X
 - Kernel: 6.1.137
 - Varian: Server (tanpa desktop)
+- Kredensial awal: ``` User :root Pass : 1234```
 
 **[Download Armbian 25.05.0 Noble – Amlogic S905X (MediaFire)](https://www.mediafire.com/file/c5ki8gu5cju2qbr/Armbian_25.05.0_amlogic_s905x_noble_6.1.137_server_2025.05.05.img.gz/file?action=check)**
 
