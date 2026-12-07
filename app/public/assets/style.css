@@ -3413,3 +3413,11 @@ body {
         width: calc(100vw - 24px);
     }
 }
+
+/* Reliable header icons: SVG avoids missing Unicode glyphs across fonts. */
+.orbitz-theme-icon{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;flex:0 0 16px}
+.orbitz-theme-icon svg{display:block;width:16px;height:16px}
+.orbitz-theme-icon .theme-sun{display:none}
+.orbitz-theme-icon.is-dark .theme-moon{display:none}
+.orbitz-theme-icon.is-dark .theme-sun{display:block}
+.server-status-dot{display:inline-block;width:7px;height:7px;flex:0 0 7px;margin-right:6px;border-radius:50%;background:#16a34a;vertical-align:middle;box-shadow:0 0 0 2px rgba(22,163,74,.13)}
