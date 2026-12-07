@@ -3427,3 +3427,9 @@ body {
 .mobile-menu-toggle svg{display:block;width:22px;height:22px}
 :root[data-theme="dark"] .mobile-menu-toggle{background:#1e2c42;color:#e2e8f0;border-color:#3b4d68}
 @media(max-width:600px){.mobile-menu-toggle{display:inline-flex}}
+
+/* Header theme and copyright symbols generated from ASCII CSS escapes. */
+.orbitz-theme-icon{display:inline-flex;align-items:center;justify-content:center;width:14px;height:16px;flex:0 0 14px}
+.orbitz-theme-icon::before{content:"\\263E";font-family:Arial,sans-serif;font-size:16px;line-height:1}
+.orbitz-theme-icon.is-dark::before{content:"\\2600"}
+.orbitz-copyright-symbol::before{content:"\\00A9";font-family:Arial,sans-serif}
