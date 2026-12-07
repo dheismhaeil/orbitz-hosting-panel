@@ -715,7 +715,7 @@ if ($key === 'cloudflare') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title><?= htmlspecialchars($current['title']) ?> - Orbitz</title><link rel="stylesheet" href="assets/style.css?v=orbitz-icons-svg-1">
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title><?= htmlspecialchars($current['title']) ?> - Orbitz</title><link rel="stylesheet" href="assets/style.css?v=orbitz-all-icons-svg-2">
 <script>
 (function(){
     try {
@@ -752,7 +752,11 @@ if ($key === 'cloudflare') {
 
 <main class="main"><header class="topbar">
 <button type="button" class="mobile-menu-toggle" id="mobileMenuToggle"
-    aria-label="Buka menu" aria-expanded="false">☰</button>
+    aria-label="Buka menu" aria-expanded="false">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <path d="M4 6h16M4 12h16M4 18h16"/>
+    </svg>
+</button>
 <div><h1><?= htmlspecialchars($current['title']) ?></h1><p><?= htmlspecialchars($current['description']) ?></p></div>
 <div class="topbar-actions">
 <button type="button" class="orbitz-theme-toggle" id="orbitzThemeToggle" aria-label="Ganti tema">
