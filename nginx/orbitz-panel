@@ -1,7 +1,7 @@
 server {
     listen 8081;
     server_name localhost;
-    client_max_body_size 35M;
+    client_max_body_size 520M;
 
     root /var/www/orbitz-panel;
     index index.php;
