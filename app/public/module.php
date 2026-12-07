@@ -715,7 +715,7 @@ if ($key === 'cloudflare') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title><?= htmlspecialchars($current['title']) ?> - Orbitz</title><link rel="stylesheet" href="assets/style.css?v=orbitz-cron-ui-2">
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title><?= htmlspecialchars($current['title']) ?> - Orbitz</title><link rel="stylesheet" href="assets/style.css?v=orbitz-css-icons-ascii-1">
 <script>
 (function(){
     try {
@@ -756,7 +756,7 @@ if ($key === 'cloudflare') {
 <div><h1><?= htmlspecialchars($current['title']) ?></h1><p><?= htmlspecialchars($current['description']) ?></p></div>
 <div class="topbar-actions">
 <button type="button" class="orbitz-theme-toggle" id="orbitzThemeToggle" aria-label="Ganti tema">
-<span id="orbitzThemeIcon">&#x263E;</span><span id="orbitzThemeText">Dark Mode</span></button>
+<span id="orbitzThemeIcon" class="orbitz-theme-icon" aria-hidden="true"></span><span id="orbitzThemeText">Dark Mode</span></button>
 <span class="status">&#x25CF; Server Online</span>
 </div></header>
 <?php if($flash!==''): ?><div data-orbitz-toast="<?= htmlspecialchars($flash, ENT_QUOTES, 'UTF-8') ?>"></div><?php endif; ?>
@@ -1390,7 +1390,7 @@ if ($key === 'cloudflare') {
   <div class="info-row"><span>Perusahaan</span><strong>PT Orbitz Digital Akses</strong></div>
   <div class="info-row"><span>Brand</span><strong>Orbitz Network</strong></div>
   <div class="info-row"><span>YouTube</span><strong><a href="https://youtube.com/dheismhaeil" target="_blank" rel="noopener noreferrer">youtube.com/dheismhaeil</a></strong></div>
-  <div class="info-row"><span>Copyright</span><strong>© <?= date('Y') ?> PT Orbitz Digital Akses. All rights reserved.</strong></div>
+  <div class="info-row"><span>Copyright</span><strong><span class="orbitz-copyright-symbol" aria-hidden="true"></span> <?= date('Y') ?> PT Orbitz Digital Akses. All rights reserved.</strong></div>
 </section>
 
 <section class="panel">
@@ -1566,7 +1566,7 @@ function copyOrbitz(id) {
 
     function updateTheme(theme){
         document.documentElement.dataset.theme = theme;
-        if(themeIcon) themeIcon.textContent = theme === 'dark' ? '☀' : '&#x263E;';
+        if(themeIcon) themeIcon.classList.toggle('is-dark', theme === 'dark');
         if(themeText) themeText.textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
     }
 
