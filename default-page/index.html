@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#071426">
-  <meta name="description" content="Orbitz Network â€” layanan hosting dan infrastruktur digital.">
+  <meta name="description" content="Orbitz Network — layanan hosting dan infrastruktur digital.">
   <title>Orbitz Network | Hosting Server</title>
   <style>
     :root {
@@ -78,30 +78,14 @@
       <a class="button primary" id="panel-link" href="#">Akses Control Panel</a>
       <a class="button" href="https://youtube.com/dheismhaeil" target="_blank" rel="noopener noreferrer">YouTube Dev</a>
     </div>
-    <footer>Â© <span id="year"></span> Orbitz Network. All rights reserved.</footer>
+    <footer>© <span id="year"></span> Orbitz Network. All rights reserved.</footer>
   </main>
   <script>
     document.getElementById("year").textContent = new Date().getFullYear();
 
-    // Port panel dibaca dari file konfigurasi yang diperbarui installer/helper.
-    // Hostname dan protokol mengikuti alamat lokal yang sedang dibuka.
-    (async function () {
-      const link = document.getElementById("panel-link");
-      try {
-        const response = await fetch("/panel-port.txt", { cache: "no-store" });
-        if (!response.ok) throw new Error("Konfigurasi port tidak tersedia");
-        const portText = (await response.text()).trim();
-        if (!/^\d{4,5}$/.test(portText)) throw new Error("Port panel tidak valid");
-        const port = Number(portText);
-        if (port < 1024 || port > 65535) throw new Error("Port panel di luar rentang");
-        link.href = window.location.protocol + "//" +
-          window.location.hostname + ":" + port + "/";
-      } catch (error) {
-        link.textContent = "Panel tidak tersedia";
-        link.removeAttribute("href");
-        link.setAttribute("aria-disabled", "true");
-      }
-    })();
+    // Port panel tetap 8081; hostname mengikuti alamat IP/domain yang dibuka.
+    document.getElementById("panel-link").href =
+      window.location.protocol + "//" + window.location.hostname + ":8081/";
   </script>
 </body>
 </html>

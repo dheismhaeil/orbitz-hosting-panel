@@ -5,17 +5,11 @@ server {
     listen [::]:80 default_server;
     server_name _;
 
-    root /var/www/orbitz-default;
+    root /var/www/html;
     index index.html;
 
     access_log /var/log/nginx/orbitz-default-access.log;
     error_log /var/log/nginx/orbitz-default-error.log;
-
-    location = /panel-port.txt {
-        default_type text/plain;
-        add_header Cache-Control "no-store, no-cache, must-revalidate" always;
-        try_files $uri =404;
-    }
 
     location / {
         try_files $uri $uri/ =404;
