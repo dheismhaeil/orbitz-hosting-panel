@@ -114,9 +114,6 @@ backup_path /etc/nginx/sites-enabled/orbitz-panel
 backup_path /etc/nginx/sites-available/orbitz-default
 backup_path /etc/nginx/sites-enabled/orbitz-default
 for ver in 7.4 8.3; do backup_path "/etc/php/${ver}/fpm/conf.d/99-orbitz-upload.ini"; done
-backup_path /etc/nginx/sites-available/orbitz-default
-backup_path /etc/nginx/sites-enabled/orbitz-default
-for ver in 7.4 8.3; do backup_path "/etc/php/${ver}/fpm/conf.d/99-orbitz-upload.ini"; done
 for f in "$SCRIPT_DIR"/sudoers/*; do backup_path "/etc/sudoers.d/$(basename "$f")"; done
 for f in "$SCRIPT_DIR"/helpers/orbitz-*; do backup_path "/usr/local/sbin/$(basename "$f")"; done
 
@@ -278,19 +275,6 @@ install -d -m 0755 /etc/phpmyadmin/conf.d
 install -o root -g root -m 0644 "$SCRIPT_DIR/phpmyadmin-sso/orbitz-sso.php" /etc/phpmyadmin/conf.d/orbitz-sso.php
 install -d -o root -g root -m 0755 "$LIB_DIR"
 install -o root -g root -m 0644 "$SCRIPT_DIR/phpmyadmin-sso/phpmyadmin-signon.php" "$LIB_DIR/phpmyadmin-signon.php"
-
-log 'Mengatur batas upload PHP-FPM 512 MB'
-for ver in 7.4 8.3; do
-  install -d -m 0755 "/etc/php/${ver}/fpm/conf.d"
-  cat > "/etc/php/${ver}/fpm/conf.d/99-orbitz-upload.ini" <<'PHPINI'
-upload_max_filesize = 512M
-post_max_size = 520M
-memory_limit = 256M
-max_execution_time = 300
-max_input_time = 300
-PHPINI
-  chmod 0644 "/etc/php/${ver}/fpm/conf.d/99-orbitz-upload.ini"
-done
 
 log 'Mengatur batas upload PHP-FPM 512 MB'
 for ver in 7.4 8.3; do
