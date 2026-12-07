@@ -181,7 +181,7 @@ $adminUser = htmlspecialchars($_SESSION['admin_user'] ?? 'Admin', ENT_QUOTES, 'U
 
     function updateTheme(theme){
         document.documentElement.dataset.theme = theme;
-        if(themeIcon) themeIcon.textContent = theme === 'dark' ? '' : '';
+        if(themeIcon) themeIcon.textContent = theme === 'dark' ? 'â˜€' : 'â˜¾';
         if(themeText) themeText.textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
     }
 
