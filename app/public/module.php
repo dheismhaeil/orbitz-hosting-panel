@@ -715,7 +715,7 @@ if ($key === 'cloudflare') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title><?= htmlspecialchars($current['title']) ?> - Orbitz</title><link rel="stylesheet" href="assets/style.css?v=orbitz-cron-ui-2">
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title><?= htmlspecialchars($current['title']) ?> - Orbitz</title><link rel="stylesheet" href="assets/style.css?v=orbitz-icons-svg-1">
 <script>
 (function(){
     try {
@@ -756,8 +756,11 @@ if ($key === 'cloudflare') {
 <div><h1><?= htmlspecialchars($current['title']) ?></h1><p><?= htmlspecialchars($current['description']) ?></p></div>
 <div class="topbar-actions">
 <button type="button" class="orbitz-theme-toggle" id="orbitzThemeToggle" aria-label="Ganti tema">
-<span id="orbitzThemeIcon">☾</span><span id="orbitzThemeText">Dark Mode</span></button>
-<span class="status">● Server Online</span>
+<span id="orbitzThemeIcon" class="orbitz-theme-icon" aria-hidden="true">
+<svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/></svg>
+<svg class="theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+</span><span id="orbitzThemeText">Dark Mode</span></button>
+<span class="status"><span class="server-status-dot" aria-hidden="true"></span>Server Online</span>
 </div></header>
 <?php if($flash!==''): ?><div data-orbitz-toast="<?= htmlspecialchars($flash, ENT_QUOTES, 'UTF-8') ?>"></div><?php endif; ?>
 <?php if($key==='domains'): ?>
@@ -1599,7 +1602,7 @@ function copyOrbitz(id) {
 
     function updateTheme(theme){
         document.documentElement.dataset.theme = theme;
-        if(themeIcon) themeIcon.textContent = theme === 'dark' ? '☀' : '☾';
+        if(themeIcon) themeIcon.className = 'orbitz-theme-icon ' + (theme === 'dark' ? 'is-dark' : 'is-light');
         if(themeText) themeText.textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
     }
 
