@@ -246,18 +246,6 @@ install -o root -g root -m 0644 "$SCRIPT_DIR/nginx/orbitz-default" /etc/nginx/si
 rm -f /etc/nginx/sites-enabled/default
 ln -sfn /etc/nginx/sites-available/orbitz-default /etc/nginx/sites-enabled/orbitz-default
 
-log 'Memasang landing page Orbitz sebagai halaman default Nginx'
-install -d -o root -g root -m 0755 /var/www/html
-# Backup file bawaan Nginx setelah paket terpasang, sebelum menggantinya.
-backup_path /var/www/html/index.html
-backup_path /var/www/html/logo.png
-backup_path /etc/nginx/sites-enabled/default
-install -o root -g root -m 0644 "$SCRIPT_DIR/default-page/index.html" /var/www/html/index.html
-install -o root -g root -m 0644 "$SCRIPT_DIR/default-page/logo.png" /var/www/html/logo.png
-install -o root -g root -m 0644 "$SCRIPT_DIR/nginx/orbitz-default" /etc/nginx/sites-available/orbitz-default
-rm -f /etc/nginx/sites-enabled/default
-ln -sfn /etc/nginx/sites-available/orbitz-default /etc/nginx/sites-enabled/orbitz-default
-
 log 'Memasang konfigurasi Nginx panel'
 install -o root -g root -m 0644 "$SCRIPT_DIR/nginx/orbitz-panel" /etc/nginx/sites-available/orbitz-panel
 ln -sfn /etc/nginx/sites-available/orbitz-panel /etc/nginx/sites-enabled/orbitz-panel
