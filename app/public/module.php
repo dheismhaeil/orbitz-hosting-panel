@@ -6,13 +6,13 @@ if (empty($_SESSION['admin_id'])) { header('Location: login.php'); exit; }
 if (empty($_SESSION['csrf'])) $_SESSION['csrf']=bin2hex(random_bytes(32));
 
 $modules = [
- 'domains'=>['title'=>'Domain','description'=>'Kelola domain dan konfigurasi website.','icon'=>'◎'],
- 'databases'=>['title'=>'Database','description'=>'Kelola database dan pengguna MariaDB.','icon'=>'▤'],
+ 'domains'=>['title'=>'Domain','description'=>'Kelola domain dan konfigurasi website.','icon'=>'?'],
+ 'databases'=>['title'=>'Database','description'=>'Kelola database dan pengguna MariaDB.','icon'=>'?'],
 
- 'ssl'=>['title'=>'SSL Certificates','description'=>'Kelola sertifikat SSL untuk domain.','icon'=>'◇'],
- 'settings'=>['title'=>'Settings','description'=>'Pengaturan Orbitz Hosting Panel.','icon'=>'⚙'],
- 'cloudflare'=>['title'=>'Cloudflare Tunnel','description'=>'Kelola koneksi Cloudflare Tunnel.','icon'=>'☁'],
- 'about'=>['title'=>'About','description'=>'Informasi Orbitz Hosting Panel.','icon'=>'ⓘ']
+ 'ssl'=>['title'=>'SSL Certificates','description'=>'Kelola sertifikat SSL untuk domain.','icon'=>'?'],
+ 'settings'=>['title'=>'Settings','description'=>'Pengaturan Orbitz Hosting Panel.','icon'=>'?'],
+ 'cloudflare'=>['title'=>'Cloudflare Tunnel','description'=>'Kelola koneksi Cloudflare Tunnel.','icon'=>'?'],
+ 'about'=>['title'=>'About','description'=>'Informasi Orbitz Hosting Panel.','icon'=>'?']
 ];
 $key=$_GET['m']??'';
 $settingsTab = 'administrator';
@@ -793,7 +793,7 @@ if ($key === 'cloudflare') {
         <option value="7.4">PHP 7.4 (Legacy)</option>
       </select>
     </div>
-    <button type="submit">＋ Tambah Domain</button>
+    <button type="submit">+ Tambah Domain</button>
   </form>
 </section>
 
@@ -883,7 +883,7 @@ if ($key === 'cloudflare') {
 
 <?php if($dbCredentials): ?>
 <section class="panel db-credentials">
-  <h2>✓ Database berhasil diproses</h2>
+  <h2>? Database berhasil diproses</h2>
   <p>Simpan kredensial ini sekarang. Password hanya ditampilkan sekali setelah dibuat atau direset.</p>
   <label>Nama Database</label>
   <input id="orbitz-db-name" value="<?= htmlspecialchars($dbCredentials['DATABASE']??'',ENT_QUOTES) ?>" readonly>
