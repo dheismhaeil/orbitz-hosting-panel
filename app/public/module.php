@@ -1399,9 +1399,9 @@ if ($key === 'cloudflare') {
     Orbitz Hosting Panel adalah proyek open source. Donasi bersifat sukarela dan membantu
     pengembangan fitur, pemeliharaan, dokumentasi, serta pengujian proyek ini.
   </p>
-  <?php if (is_file(__DIR__ . '/assets/donasi-qris.jpg')): ?>
+  <?php if (is_file(__DIR__ . '/assets/qris-donasi.jpeg')): ?>
     <div style="display:flex;justify-content:center;padding:16px 0">
-      <img src="assets/donasi-qris.jpg" alt="QRIS Donasi Pengembangan Orbitz"
+      <img src="assets/qris-donasi.jpeg" alt="QRIS Donasi Pengembangan Orbitz"
         loading="lazy" style="display:block;width:100%;max-width:340px;height:auto;border-radius:12px;border:1px solid var(--oz-border,#e2e8f0)">
     </div>
     <p style="text-align:center;color:var(--oz-muted,#64748b);font-size:13px">
