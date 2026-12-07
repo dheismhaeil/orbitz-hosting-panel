@@ -38,7 +38,7 @@ rollback(){
         rm -rf -- "$target"
         mkdir -p "$(dirname "$target")"
         cp -a "$f" "$target"
-      done < <(find "$STAGE/backup" -type f -print0)
+      done < <(find "$STAGE/backup" \( -type f -o -type l \) -print0)
     fi
     if [[ -f "$STAGE/created-paths" ]]; then
       tac "$STAGE/created-paths" | while IFS= read -r p; do rm -rf -- "$p"; done
