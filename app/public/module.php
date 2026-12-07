@@ -6,13 +6,13 @@ if (empty($_SESSION['admin_id'])) { header('Location: login.php'); exit; }
 if (empty($_SESSION['csrf'])) $_SESSION['csrf']=bin2hex(random_bytes(32));
 
 $modules = [
- 'domains'=>['title'=>'Domain','description'=>'Kelola domain dan konfigurasi website.','icon'=>'◎'],
- 'databases'=>['title'=>'Database','description'=>'Kelola database dan pengguna MariaDB.','icon'=>'▤'],
+ 'domains'=>['title'=>'Domain','description'=>'Kelola domain dan konfigurasi website.','icon'=>'?'],
+ 'databases'=>['title'=>'Database','description'=>'Kelola database dan pengguna MariaDB.','icon'=>'?'],
 
- 'ssl'=>['title'=>'SSL Certificates','description'=>'Kelola sertifikat SSL untuk domain.','icon'=>'◇'],
- 'settings'=>['title'=>'Settings','description'=>'Pengaturan Orbitz Hosting Panel.','icon'=>'⚙'],
- 'cloudflare'=>['title'=>'Cloudflare Tunnel','description'=>'Kelola koneksi Cloudflare Tunnel.','icon'=>'☁'],
- 'about'=>['title'=>'About','description'=>'Informasi Orbitz Hosting Panel.','icon'=>'ⓘ']
+ 'ssl'=>['title'=>'SSL Certificates','description'=>'Kelola sertifikat SSL untuk domain.','icon'=>'?'],
+ 'settings'=>['title'=>'Settings','description'=>'Pengaturan Orbitz Hosting Panel.','icon'=>'?'],
+ 'cloudflare'=>['title'=>'Cloudflare Tunnel','description'=>'Kelola koneksi Cloudflare Tunnel.','icon'=>'?'],
+ 'about'=>['title'=>'About','description'=>'Informasi Orbitz Hosting Panel.','icon'=>'?']
 ];
 $key=$_GET['m']??'';
 $settingsTab = 'administrator';
@@ -715,7 +715,7 @@ if ($key === 'cloudflare') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title><?= htmlspecialchars($current['title']) ?> - Orbitz</title><link rel="stylesheet" href="assets/style.css?v=orbitz-cron-ui-2">
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title><?= htmlspecialchars($current['title']) ?> - Orbitz</title><link rel="stylesheet" href="assets/style.css?v=orbitz-css-icons-ascii-1">
 <script>
 (function(){
     try {
@@ -752,12 +752,12 @@ if ($key === 'cloudflare') {
 
 <main class="main"><header class="topbar">
 <button type="button" class="mobile-menu-toggle" id="mobileMenuToggle"
-    aria-label="Buka menu" aria-expanded="false">☰</button>
+    aria-label="Buka menu" aria-expanded="false">&#x2630;</button>
 <div><h1><?= htmlspecialchars($current['title']) ?></h1><p><?= htmlspecialchars($current['description']) ?></p></div>
 <div class="topbar-actions">
 <button type="button" class="orbitz-theme-toggle" id="orbitzThemeToggle" aria-label="Ganti tema">
-<span id="orbitzThemeIcon">☾</span><span id="orbitzThemeText">Dark Mode</span></button>
-<span class="status">● Server Online</span>
+<span id="orbitzThemeIcon" class="orbitz-theme-icon" aria-hidden="true"></span><span id="orbitzThemeText">Dark Mode</span></button>
+<span class="status">&#x25CF; Server Online</span>
 </div></header>
 <?php if($flash!==''): ?><div data-orbitz-toast="<?= htmlspecialchars($flash, ENT_QUOTES, 'UTF-8') ?>"></div><?php endif; ?>
 <?php if($key==='domains'): ?>
@@ -793,7 +793,7 @@ if ($key === 'cloudflare') {
         <option value="7.4">PHP 7.4 (Legacy)</option>
       </select>
     </div>
-    <button type="submit">＋ Tambah Domain</button>
+    <button type="submit">+ Tambah Domain</button>
   </form>
 </section>
 
@@ -829,7 +829,7 @@ if ($key === 'cloudflare') {
           </td>
           <td>
             <?php if($d['status']==='active'): ?>
-              <span class="orbitz-badge active">● Active</span>
+              <span class="orbitz-badge active">&#x25CF; Active</span>
             <?php else: ?>
               <span class="orbitz-badge inactive"><?= htmlspecialchars($d['status']) ?></span>
             <?php endif; ?>
@@ -883,7 +883,7 @@ if ($key === 'cloudflare') {
 
 <?php if($dbCredentials): ?>
 <section class="panel db-credentials">
-  <h2>✓ Database berhasil diproses</h2>
+  <h2>? Database berhasil diproses</h2>
   <p>Simpan kredensial ini sekarang. Password hanya ditampilkan sekali setelah dibuat atau direset.</p>
   <label>Nama Database</label>
   <input id="orbitz-db-name" value="<?= htmlspecialchars($dbCredentials['DATABASE']??'',ENT_QUOTES) ?>" readonly>
@@ -1390,28 +1390,61 @@ if ($key === 'cloudflare') {
   <div class="info-row"><span>Perusahaan</span><strong>PT Orbitz Digital Akses</strong></div>
   <div class="info-row"><span>Brand</span><strong>Orbitz Network</strong></div>
   <div class="info-row"><span>YouTube</span><strong><a href="https://youtube.com/dheismhaeil" target="_blank" rel="noopener noreferrer">youtube.com/dheismhaeil</a></strong></div>
-  <div class="info-row"><span>Copyright</span><strong>© <?= date('Y') ?> PT Orbitz Digital Akses. All rights reserved.</strong></div>
+  <div class="info-row"><span>Copyright</span><strong><span class="orbitz-copyright-symbol" aria-hidden="true"></span> <?= date('Y') ?> PT Orbitz Digital Akses. All rights reserved.</strong></div>
 </section>
 
 <section class="panel">
-  <h3>Dukung Pengembangan Orbitz</h3>
-  <p style="color:var(--oz-muted,#64748b);line-height:1.7">
-    Orbitz Hosting Panel adalah proyek open source. Donasi bersifat sukarela dan membantu
-    pengembangan fitur, pemeliharaan, dokumentasi, serta pengujian proyek ini.
-  </p>
-  <?php if (is_file(__DIR__ . '/assets/qris-donasi.jpeg')): ?>
-    <div style="display:flex;justify-content:center;padding:16px 0">
-      <img src="assets/qris-donasi.jpeg" alt="QRIS Donasi Pengembangan Orbitz"
-        loading="lazy" style="display:block;width:100%;max-width:340px;height:auto;border-radius:12px;border:1px solid var(--oz-border,#e2e8f0)">
+  <style>
+    .orbitz-donation-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(240px, 340px);
+      align-items: center;
+      gap: 28px;
+    }
+    .orbitz-donation-copy h3 { margin-top: 0; }
+    .orbitz-donation-copy p {
+      color: var(--oz-muted, #64748b);
+      line-height: 1.75;
+      margin-bottom: 0;
+    }
+    .orbitz-donation-qr { text-align: center; }
+    .orbitz-donation-qr img {
+      display: block;
+      width: 100%;
+      max-width: 340px;
+      height: auto;
+      margin: 0 auto;
+      border-radius: 12px;
+      border: 1px solid var(--oz-border, #e2e8f0);
+    }
+    .orbitz-donation-qr p {
+      color: var(--oz-muted, #64748b);
+      font-size: 13px;
+      line-height: 1.6;
+      margin: 10px 0 0;
+    }
+    @media (max-width: 640px) {
+      .orbitz-donation-layout { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+      .orbitz-donation-qr img { max-width: 300px; }
+    }
+  </style>
+  <div class="orbitz-donation-layout">
+    <div class="orbitz-donation-copy">
+      <h3>Dukung Pengembangan Orbitz</h3>
+      <p>
+        Orbitz Hosting Panel adalah proyek open source. Donasi bersifat sukarela dan membantu
+        pengembangan fitur, pemeliharaan, dokumentasi, serta pengujian proyek ini.
+      </p>
     </div>
-    <p style="text-align:center;color:var(--oz-muted,#64748b);font-size:13px">
-      Scan QRIS untuk mendukung pengembangan Orbitz. Terima kasih atas dukunganmu!
-    </p>
-  <?php else: ?>
-    <p style="color:var(--oz-muted,#64748b);font-size:13px">
-      QRIS donasi akan ditampilkan setelah aset donasi ditambahkan ke repository.
-    </p>
-  <?php endif; ?>
+    <div class="orbitz-donation-qr">
+      <?php if (is_file(__DIR__ . '/assets/qris-donasi.jpeg')): ?>
+        <img src="assets/qris-donasi.jpeg" alt="QRIS Donasi Pengembangan Orbitz" loading="lazy">
+        <p>Scan QRIS untuk mendukung pengembangan Orbitz. Terima kasih atas dukunganmu!</p>
+      <?php else: ?>
+        <p>QRIS donasi akan ditampilkan setelah aset donasi ditambahkan ke repository.</p>
+      <?php endif; ?>
+    </div>
+  </div>
 </section>
 
 <?php elseif ($key === 'cloudflare'): ?>
@@ -1566,7 +1599,7 @@ function copyOrbitz(id) {
 
     function updateTheme(theme){
         document.documentElement.dataset.theme = theme;
-        if(themeIcon) themeIcon.textContent = theme === 'dark' ? '☀' : '☾';
+        if(themeIcon) themeIcon.classList.toggle('is-dark', theme === 'dark');
         if(themeText) themeText.textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
     }
 
