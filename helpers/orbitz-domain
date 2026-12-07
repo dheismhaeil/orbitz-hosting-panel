@@ -81,6 +81,7 @@ server {{
     server_name {domain} www.{domain};
     root {root}/public_html;
     index index.php index.html;
+    client_max_body_size 520M;
 
     location / {{
         try_files $uri $uri/ /index.php?$query_string;
