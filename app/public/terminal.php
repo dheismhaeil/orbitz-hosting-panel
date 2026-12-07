@@ -115,7 +115,7 @@ $adminUser = htmlspecialchars($_SESSION['admin_user'] ?? 'Admin', ENT_QUOTES, 'U
     <main class="main">
         <header class="topbar">
             <button type="button" class="mobile-menu-toggle" id="mobileMenuToggle"
-                aria-label="Buka menu" aria-expanded="false">☰</button>
+                aria-label="Buka menu" aria-expanded="false">â˜°</button>
             <div>
                 <h1>Server Terminal</h1>
                 <p>Terminal administrasi server Orbitz.</p>
@@ -123,17 +123,17 @@ $adminUser = htmlspecialchars($_SESSION['admin_user'] ?? 'Admin', ENT_QUOTES, 'U
             <div class="topbar-actions">
                 <button type="button" class="orbitz-theme-toggle" id="orbitzThemeToggle"
                     aria-label="Ganti tema">
-                    <span id="orbitzThemeIcon">☾</span>
+                    <span id="orbitzThemeIcon">â˜¾</span>
                     <span id="orbitzThemeText">Dark Mode</span>
                 </button>
-                <span class="status">● Server Online</span>
+                <span class="status">â— Server Online</span>
             </div>
         </header>
 
         <section class="panel terminal-panel">
             <div class="terminal-toolbar">
-                <strong>Root Shell · Armbian</strong>
-                <a href="index.php">← Kembali ke Dashboard</a>
+                <strong>Root Shell Â· Armbian</strong>
+                <a href="index.php">â† Kembali ke Dashboard</a>
             </div>
             <iframe
                 class="terminal-frame"
@@ -181,7 +181,7 @@ $adminUser = htmlspecialchars($_SESSION['admin_user'] ?? 'Admin', ENT_QUOTES, 'U
 
     function updateTheme(theme){
         document.documentElement.dataset.theme = theme;
-        if(themeIcon) themeIcon.textContent = theme === 'dark' ? '☀' : '☾';
+        if(themeIcon) themeIcon.textContent = theme === 'dark' ? '' : '';
         if(themeText) themeText.textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
     }
 
