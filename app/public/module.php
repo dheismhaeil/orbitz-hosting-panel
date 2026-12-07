@@ -1394,24 +1394,57 @@ if ($key === 'cloudflare') {
 </section>
 
 <section class="panel">
-  <h3>Dukung Pengembangan Orbitz</h3>
-  <p style="color:var(--oz-muted,#64748b);line-height:1.7">
-    Orbitz Hosting Panel adalah proyek open source. Donasi bersifat sukarela dan membantu
-    pengembangan fitur, pemeliharaan, dokumentasi, serta pengujian proyek ini.
-  </p>
-  <?php if (is_file(__DIR__ . '/assets/qris-donasi.jpeg')): ?>
-    <div style="display:flex;justify-content:center;padding:16px 0">
-      <img src="assets/qris-donasi.jpeg" alt="QRIS Donasi Pengembangan Orbitz"
-        loading="lazy" style="display:block;width:100%;max-width:340px;height:auto;border-radius:12px;border:1px solid var(--oz-border,#e2e8f0)">
+  <style>
+    .orbitz-donation-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(240px, 340px);
+      align-items: center;
+      gap: 28px;
+    }
+    .orbitz-donation-copy h3 { margin-top: 0; }
+    .orbitz-donation-copy p {
+      color: var(--oz-muted, #64748b);
+      line-height: 1.75;
+      margin-bottom: 0;
+    }
+    .orbitz-donation-qr { text-align: center; }
+    .orbitz-donation-qr img {
+      display: block;
+      width: 100%;
+      max-width: 340px;
+      height: auto;
+      margin: 0 auto;
+      border-radius: 12px;
+      border: 1px solid var(--oz-border, #e2e8f0);
+    }
+    .orbitz-donation-qr p {
+      color: var(--oz-muted, #64748b);
+      font-size: 13px;
+      line-height: 1.6;
+      margin: 10px 0 0;
+    }
+    @media (max-width: 640px) {
+      .orbitz-donation-layout { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+      .orbitz-donation-qr img { max-width: 300px; }
+    }
+  </style>
+  <div class="orbitz-donation-layout">
+    <div class="orbitz-donation-copy">
+      <h3>Dukung Pengembangan Orbitz</h3>
+      <p>
+        Orbitz Hosting Panel adalah proyek open source. Donasi bersifat sukarela dan membantu
+        pengembangan fitur, pemeliharaan, dokumentasi, serta pengujian proyek ini.
+      </p>
     </div>
-    <p style="text-align:center;color:var(--oz-muted,#64748b);font-size:13px">
-      Scan QRIS untuk mendukung pengembangan Orbitz. Terima kasih atas dukunganmu!
-    </p>
-  <?php else: ?>
-    <p style="color:var(--oz-muted,#64748b);font-size:13px">
-      QRIS donasi akan ditampilkan setelah aset donasi ditambahkan ke repository.
-    </p>
-  <?php endif; ?>
+    <div class="orbitz-donation-qr">
+      <?php if (is_file(__DIR__ . '/assets/qris-donasi.jpeg')): ?>
+        <img src="assets/qris-donasi.jpeg" alt="QRIS Donasi Pengembangan Orbitz" loading="lazy">
+        <p>Scan QRIS untuk mendukung pengembangan Orbitz. Terima kasih atas dukunganmu!</p>
+      <?php else: ?>
+        <p>QRIS donasi akan ditampilkan setelah aset donasi ditambahkan ke repository.</p>
+      <?php endif; ?>
+    </div>
+  </div>
 </section>
 
 <?php elseif ($key === 'cloudflare'): ?>
