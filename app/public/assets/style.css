@@ -3421,3 +3421,9 @@ body {
 .orbitz-theme-icon.is-dark .theme-moon{display:none}
 .orbitz-theme-icon.is-dark .theme-sun{display:block}
 .server-status-dot{display:inline-block;width:7px;height:7px;flex:0 0 7px;margin-right:6px;border-radius:50%;background:#16a34a;vertical-align:middle;box-shadow:0 0 0 2px rgba(22,163,74,.13)}
+
+/* Hamburger menu icon: inline SVG, no font glyph dependency. */
+.mobile-menu-toggle{display:none;align-items:center;justify-content:center;width:42px;height:42px;flex:0 0 42px;padding:0;border:1px solid #dce3ed;border-radius:10px;background:#fff;color:#17243a;cursor:pointer}
+.mobile-menu-toggle svg{display:block;width:22px;height:22px}
+:root[data-theme="dark"] .mobile-menu-toggle{background:#1e2c42;color:#e2e8f0;border-color:#3b4d68}
+@media(max-width:600px){.mobile-menu-toggle{display:inline-flex}}
