@@ -6,13 +6,13 @@ if (empty($_SESSION['admin_id'])) { header('Location: login.php'); exit; }
 if (empty($_SESSION['csrf'])) $_SESSION['csrf']=bin2hex(random_bytes(32));
 
 $modules = [
- 'domains'=>['title'=>'Domain','description'=>'Kelola domain dan konfigurasi website.','icon'=>'?'],
- 'databases'=>['title'=>'Database','description'=>'Kelola database dan pengguna MariaDB.','icon'=>'?'],
+ 'domains'=>['title'=>'Domain','description'=>'Kelola domain dan konfigurasi website.','icon'=>'â—Ž'],
+ 'databases'=>['title'=>'Database','description'=>'Kelola database dan pengguna MariaDB.','icon'=>'â–¤'],
 
- 'ssl'=>['title'=>'SSL Certificates','description'=>'Kelola sertifikat SSL untuk domain.','icon'=>'?'],
- 'settings'=>['title'=>'Settings','description'=>'Pengaturan Orbitz Hosting Panel.','icon'=>'?'],
- 'cloudflare'=>['title'=>'Cloudflare Tunnel','description'=>'Kelola koneksi Cloudflare Tunnel.','icon'=>'?'],
- 'about'=>['title'=>'About','description'=>'Informasi Orbitz Hosting Panel.','icon'=>'?']
+ 'ssl'=>['title'=>'SSL Certificates','description'=>'Kelola sertifikat SSL untuk domain.','icon'=>'â—‡'],
+ 'settings'=>['title'=>'Settings','description'=>'Pengaturan Orbitz Hosting Panel.','icon'=>'âš™'],
+ 'cloudflare'=>['title'=>'Cloudflare Tunnel','description'=>'Kelola koneksi Cloudflare Tunnel.','icon'=>'â˜'],
+ 'about'=>['title'=>'About','description'=>'Informasi Orbitz Hosting Panel.','icon'=>'â“˜']
 ];
 $key=$_GET['m']??'';
 $settingsTab = 'administrator';
@@ -715,7 +715,7 @@ if ($key === 'cloudflare') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title><?= htmlspecialchars($current['title']) ?> - Orbitz</title><link rel="stylesheet" href="assets/style.css?v=orbitz-css-icons-ascii-1">
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title><?= htmlspecialchars($current['title']) ?> - Orbitz</title><link rel="stylesheet" href="assets/style.css?v=orbitz-cron-ui-2">
 <script>
 (function(){
     try {
@@ -752,12 +752,12 @@ if ($key === 'cloudflare') {
 
 <main class="main"><header class="topbar">
 <button type="button" class="mobile-menu-toggle" id="mobileMenuToggle"
-    aria-label="Buka menu" aria-expanded="false">&#x2630;</button>
+    aria-label="Buka menu" aria-expanded="false">â˜°</button>
 <div><h1><?= htmlspecialchars($current['title']) ?></h1><p><?= htmlspecialchars($current['description']) ?></p></div>
 <div class="topbar-actions">
 <button type="button" class="orbitz-theme-toggle" id="orbitzThemeToggle" aria-label="Ganti tema">
-<span id="orbitzThemeIcon" class="orbitz-theme-icon" aria-hidden="true"></span><span id="orbitzThemeText">Dark Mode</span></button>
-<span class="status">&#x25CF; Server Online</span>
+<span id="orbitzThemeIcon">â˜¾</span><span id="orbitzThemeText">Dark Mode</span></button>
+<span class="status">â— Server Online</span>
 </div></header>
 <?php if($flash!==''): ?><div data-orbitz-toast="<?= htmlspecialchars($flash, ENT_QUOTES, 'UTF-8') ?>"></div><?php endif; ?>
 <?php if($key==='domains'): ?>
@@ -793,7 +793,7 @@ if ($key === 'cloudflare') {
         <option value="7.4">PHP 7.4 (Legacy)</option>
       </select>
     </div>
-    <button type="submit">+ Tambah Domain</button>
+    <button type="submit">ï¼‹ Tambah Domain</button>
   </form>
 </section>
 
@@ -829,7 +829,7 @@ if ($key === 'cloudflare') {
           </td>
           <td>
             <?php if($d['status']==='active'): ?>
-              <span class="orbitz-badge active">&#x25CF; Active</span>
+              <span class="orbitz-badge active">â— Active</span>
             <?php else: ?>
               <span class="orbitz-badge inactive"><?= htmlspecialchars($d['status']) ?></span>
             <?php endif; ?>
@@ -883,7 +883,7 @@ if ($key === 'cloudflare') {
 
 <?php if($dbCredentials): ?>
 <section class="panel db-credentials">
-  <h2>? Database berhasil diproses</h2>
+  <h2>âœ“ Database berhasil diproses</h2>
   <p>Simpan kredensial ini sekarang. Password hanya ditampilkan sekali setelah dibuat atau direset.</p>
   <label>Nama Database</label>
   <input id="orbitz-db-name" value="<?= htmlspecialchars($dbCredentials['DATABASE']??'',ENT_QUOTES) ?>" readonly>
@@ -1390,7 +1390,7 @@ if ($key === 'cloudflare') {
   <div class="info-row"><span>Perusahaan</span><strong>PT Orbitz Digital Akses</strong></div>
   <div class="info-row"><span>Brand</span><strong>Orbitz Network</strong></div>
   <div class="info-row"><span>YouTube</span><strong><a href="https://youtube.com/dheismhaeil" target="_blank" rel="noopener noreferrer">youtube.com/dheismhaeil</a></strong></div>
-  <div class="info-row"><span>Copyright</span><strong><span class="orbitz-copyright-symbol" aria-hidden="true"></span> <?= date('Y') ?> PT Orbitz Digital Akses. All rights reserved.</strong></div>
+  <div class="info-row"><span>Copyright</span><strong>Â© <?= date('Y') ?> PT Orbitz Digital Akses. All rights reserved.</strong></div>
 </section>
 
 <section class="panel">
@@ -1599,7 +1599,7 @@ function copyOrbitz(id) {
 
     function updateTheme(theme){
         document.documentElement.dataset.theme = theme;
-        if(themeIcon) themeIcon.classList.toggle('is-dark', theme === 'dark');
+        if(themeIcon) themeIcon.textContent = theme === 'dark' ? 'â˜€' : 'â˜¾';
         if(themeText) themeText.textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
     }
 
