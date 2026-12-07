@@ -81,7 +81,6 @@ need_root
 [[ -f "$SCRIPT_DIR/schema.sql" && -d "$SCRIPT_DIR/app/public" ]] || die 'Jalankan installer dari folder hasil ekstrak paket Orbitz.'
 [[ -s "$SCRIPT_DIR/assets/logo.png" ]] || die 'Logo default assets/logo.png tidak ditemukan atau kosong.'
 [[ -s "$SCRIPT_DIR/default-page/index.html" && -s "$SCRIPT_DIR/default-page/logo.png" ]] || die 'File landing page default-page/index.html atau logo tidak ditemukan.'
-[[ -s "$SCRIPT_DIR/default-page/index.html" && -s "$SCRIPT_DIR/default-page/logo.png" ]] || die 'File landing page default-page/index.html atau logo tidak ditemukan.'
 [[ "$(dpkg --print-architecture)" == arm64 ]] || die 'Installer ini ditargetkan untuk Armbian ARM64 (arm64).'
 . /etc/os-release
 [[ "${ID:-}" == ubuntu || "${ID_LIKE:-}" == *ubuntu* ]] || die 'OS harus berbasis Ubuntu.'
