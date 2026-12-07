@@ -752,12 +752,12 @@ if ($key === 'cloudflare') {
 
 <main class="main"><header class="topbar">
 <button type="button" class="mobile-menu-toggle" id="mobileMenuToggle"
-    aria-label="Buka menu" aria-expanded="false">☰</button>
+    aria-label="Buka menu" aria-expanded="false">&#x2630;</button>
 <div><h1><?= htmlspecialchars($current['title']) ?></h1><p><?= htmlspecialchars($current['description']) ?></p></div>
 <div class="topbar-actions">
 <button type="button" class="orbitz-theme-toggle" id="orbitzThemeToggle" aria-label="Ganti tema">
-<span id="orbitzThemeIcon">☾</span><span id="orbitzThemeText">Dark Mode</span></button>
-<span class="status">● Server Online</span>
+<span id="orbitzThemeIcon">&#x263E;</span><span id="orbitzThemeText">Dark Mode</span></button>
+<span class="status">&#x25CF; Server Online</span>
 </div></header>
 <?php if($flash!==''): ?><div data-orbitz-toast="<?= htmlspecialchars($flash, ENT_QUOTES, 'UTF-8') ?>"></div><?php endif; ?>
 <?php if($key==='domains'): ?>
@@ -829,7 +829,7 @@ if ($key === 'cloudflare') {
           </td>
           <td>
             <?php if($d['status']==='active'): ?>
-              <span class="orbitz-badge active">● Active</span>
+              <span class="orbitz-badge active">&#x25CF; Active</span>
             <?php else: ?>
               <span class="orbitz-badge inactive"><?= htmlspecialchars($d['status']) ?></span>
             <?php endif; ?>
@@ -1566,7 +1566,7 @@ function copyOrbitz(id) {
 
     function updateTheme(theme){
         document.documentElement.dataset.theme = theme;
-        if(themeIcon) themeIcon.textContent = theme === 'dark' ? '☀' : '☾';
+        if(themeIcon) themeIcon.textContent = theme === 'dark' ? '☀' : '&#x263E;';
         if(themeText) themeText.textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
     }
 
