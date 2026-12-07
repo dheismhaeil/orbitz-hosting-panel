@@ -110,7 +110,7 @@ $diskFormat = static function ($bytes) {
         <header class="topbar">
             <button type="button" class="mobile-menu-toggle"
                 id="mobileMenuToggle" aria-label="Buka menu"
-                aria-expanded="false">☰</button>
+                aria-expanded="false">â˜°</button>
             <div>
                 <h1>Dashboard</h1>
                 <p>Selamat datang di Orbitz Hosting Panel.</p>
@@ -118,10 +118,10 @@ $diskFormat = static function ($bytes) {
             <div class="topbar-actions">
                 <button type="button" class="orbitz-theme-toggle"
                     id="orbitzThemeToggle" aria-label="Ganti tema">
-                    <span id="orbitzThemeIcon">☾</span>
+                    <span id="orbitzThemeIcon">â˜¾</span>
                     <span id="orbitzThemeText">Dark Mode</span>
                 </button>
-                <span class="status">● Server Online</span>
+                <span class="status">â— Server Online</span>
             </div>
         </header>
 
@@ -198,7 +198,7 @@ $diskFormat = static function ($bytes) {
 
     function updateTheme(theme) {
         document.documentElement.dataset.theme = theme;
-        icon.textContent = theme === 'dark' ? '☀' : '☾';
+        icon.textContent = theme === 'dark' ? '' : '';
         label.textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
     }
 
