@@ -81,6 +81,7 @@ need_root
 [[ -f "$SCRIPT_DIR/schema.sql" && -d "$SCRIPT_DIR/app/public" ]] || die 'Jalankan installer dari folder hasil ekstrak paket Orbitz.'
 [[ -s "$SCRIPT_DIR/assets/logo.png" ]] || die 'Logo default assets/logo.png tidak ditemukan atau kosong.'
 [[ -s "$SCRIPT_DIR/default-page/index.html" && -s "$SCRIPT_DIR/default-page/logo.png" ]] || die 'File landing page default-page/index.html atau logo tidak ditemukan.'
+[[ -s "$SCRIPT_DIR/default-page/index.html" && -s "$SCRIPT_DIR/default-page/logo.png" ]] || die 'File landing page default-page/index.html atau logo tidak ditemukan.'
 [[ "$(dpkg --print-architecture)" == arm64 ]] || die 'Installer ini ditargetkan untuk Armbian ARM64 (arm64).'
 . /etc/os-release
 [[ "${ID:-}" == ubuntu || "${ID_LIKE:-}" == *ubuntu* ]] || die 'OS harus berbasis Ubuntu.'
@@ -110,6 +111,9 @@ backup_path /var/www/orbitz-panel
 backup_path /var/lib/orbitz-panel/logo
 backup_path /etc/nginx/sites-available/orbitz-panel
 backup_path /etc/nginx/sites-enabled/orbitz-panel
+backup_path /etc/nginx/sites-available/orbitz-default
+backup_path /etc/nginx/sites-enabled/orbitz-default
+for ver in 7.4 8.3; do backup_path "/etc/php/${ver}/fpm/conf.d/99-orbitz-upload.ini"; done
 backup_path /etc/nginx/sites-available/orbitz-default
 backup_path /etc/nginx/sites-enabled/orbitz-default
 for ver in 7.4 8.3; do backup_path "/etc/php/${ver}/fpm/conf.d/99-orbitz-upload.ini"; done
@@ -242,6 +246,18 @@ install -o root -g root -m 0644 "$SCRIPT_DIR/nginx/orbitz-default" /etc/nginx/si
 rm -f /etc/nginx/sites-enabled/default
 ln -sfn /etc/nginx/sites-available/orbitz-default /etc/nginx/sites-enabled/orbitz-default
 
+log 'Memasang landing page Orbitz sebagai halaman default Nginx'
+install -d -o root -g root -m 0755 /var/www/html
+# Backup file bawaan Nginx setelah paket terpasang, sebelum menggantinya.
+backup_path /var/www/html/index.html
+backup_path /var/www/html/logo.png
+backup_path /etc/nginx/sites-enabled/default
+install -o root -g root -m 0644 "$SCRIPT_DIR/default-page/index.html" /var/www/html/index.html
+install -o root -g root -m 0644 "$SCRIPT_DIR/default-page/logo.png" /var/www/html/logo.png
+install -o root -g root -m 0644 "$SCRIPT_DIR/nginx/orbitz-default" /etc/nginx/sites-available/orbitz-default
+rm -f /etc/nginx/sites-enabled/default
+ln -sfn /etc/nginx/sites-available/orbitz-default /etc/nginx/sites-enabled/orbitz-default
+
 log 'Memasang konfigurasi Nginx panel'
 install -o root -g root -m 0644 "$SCRIPT_DIR/nginx/orbitz-panel" /etc/nginx/sites-available/orbitz-panel
 ln -sfn /etc/nginx/sites-available/orbitz-panel /etc/nginx/sites-enabled/orbitz-panel
@@ -274,6 +290,19 @@ install -d -m 0755 /etc/phpmyadmin/conf.d
 install -o root -g root -m 0644 "$SCRIPT_DIR/phpmyadmin-sso/orbitz-sso.php" /etc/phpmyadmin/conf.d/orbitz-sso.php
 install -d -o root -g root -m 0755 "$LIB_DIR"
 install -o root -g root -m 0644 "$SCRIPT_DIR/phpmyadmin-sso/phpmyadmin-signon.php" "$LIB_DIR/phpmyadmin-signon.php"
+
+log 'Mengatur batas upload PHP-FPM 512 MB'
+for ver in 7.4 8.3; do
+  install -d -m 0755 "/etc/php/${ver}/fpm/conf.d"
+  cat > "/etc/php/${ver}/fpm/conf.d/99-orbitz-upload.ini" <<'PHPINI'
+upload_max_filesize = 512M
+post_max_size = 520M
+memory_limit = 256M
+max_execution_time = 300
+max_input_time = 300
+PHPINI
+  chmod 0644 "/etc/php/${ver}/fpm/conf.d/99-orbitz-upload.ini"
+done
 
 log 'Mengatur batas upload PHP-FPM 512 MB'
 for ver in 7.4 8.3; do
