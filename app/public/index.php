@@ -198,7 +198,7 @@ $diskFormat = static function ($bytes) {
 
     function updateTheme(theme) {
         document.documentElement.dataset.theme = theme;
-        icon.textContent = theme === 'dark' ? 'â˜€' : '&#9790;';
+        icon.innerHTML = theme === 'dark' ? '&#9728;' : '&#9790;';
         label.textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
     }
 
