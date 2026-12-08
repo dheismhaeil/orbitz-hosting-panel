@@ -85,7 +85,7 @@ $diskFormat = static function ($bytes) {
           <span>Database</span>
         </a>
         <a class="nav" href="module.php?m=settings&tab=administrator">
-          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.08-.02a1.7 1.7 0 0 0-1.78.5l-.06.07h-3.4l-.04-.08a1.7 1.7 0 0 0-1.55-1.02 1.7 1.7 0 0 0-.74.17l-.08.04-2.94-1.7.02-.08a1.7 1.7 0 0 0-.5-1.78l-.07-.06v-3.4l.08-.04a1.7 1.7 0 0 0 1.02-1.55 1.7 1.7 0 0 0-.17-.74l-.04-.08 1.7-2.94.08.02a1.7 1.7 0 0 0 1.78-.5l.06-.07h3.4l.04.08a1.7 1.7 0 0 0 1.55 1.02 1.7 1.7 0 0 0 .74-.17l.08-.04 2.94 1.7-.02.08a1.7 1.7 0 0 0 .5 1.78l.07.06v3.4Z"/></svg>
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19 13a7 7 0 0 0 0-2l2-1.5-2-3.5-2.3 1a8 8 0 0 0-2-1.2L14.3 3h-4.6l-.4 2.8a8 8 0 0 0-2 1.2l-2.3-1-2 3.5L5 11a7 7 0 0 0 0 2l-2 1.5 2 3.5 2.3-1a8 8 0 0 0 2 1.2l.4 2.8h4.6l.4-2.8a8 8 0 0 0 2-1.2l2.3 1 2-3.5Z"/></svg>
           <span>Settings</span>
         </a>
         <a class="nav" href="module.php?m=about">
