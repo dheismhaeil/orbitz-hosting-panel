@@ -132,7 +132,7 @@ $adminUser = htmlspecialchars($_SESSION['admin_user'] ?? 'Admin', ENT_QUOTES, 'U
 
         <section class="panel terminal-panel">
             <div class="terminal-toolbar">
-                <strong>Root Shell Â· Armbian</strong>
+                <strong>Root Shell Armbian</strong>
 				
 				<a class="fm-tool fm-nav-action" href="index.php">
             <svg class="fm-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
