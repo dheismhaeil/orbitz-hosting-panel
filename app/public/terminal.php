@@ -115,7 +115,7 @@ $adminUser = htmlspecialchars($_SESSION['admin_user'] ?? 'Admin', ENT_QUOTES, 'U
     <main class="main">
         <header class="topbar">
             <button type="button" class="mobile-menu-toggle" id="mobileMenuToggle"
-                aria-label="Buka menu" aria-expanded="false">â˜°</button>
+                aria-label="Buka menu" aria-expanded="false">&#9776;</button>
             <div>
                 <h1>Server Terminal</h1>
                 <p>Terminal administrasi server Orbitz.</p>
@@ -123,10 +123,10 @@ $adminUser = htmlspecialchars($_SESSION['admin_user'] ?? 'Admin', ENT_QUOTES, 'U
             <div class="topbar-actions">
                 <button type="button" class="orbitz-theme-toggle" id="orbitzThemeToggle"
                     aria-label="Ganti tema">
-                    <span id="orbitzThemeIcon">â˜¾</span>
+                    <span id="orbitzThemeIcon">&#9790;</span>
                     <span id="orbitzThemeText">Dark Mode</span>
                 </button>
-                <span class="status">â— Server Online</span>
+                <span class="status">&#9679; Server Online</span>
             </div>
         </header>
 
@@ -185,7 +185,7 @@ $adminUser = htmlspecialchars($_SESSION['admin_user'] ?? 'Admin', ENT_QUOTES, 'U
 
     function updateTheme(theme){
         document.documentElement.dataset.theme = theme;
-        if(themeIcon) themeIcon.textContent = theme === 'dark' ? 'â˜€' : 'â˜¾';
+        if(themeIcon) themeIcon.textContent = theme === 'dark' ? 'â˜€' : '&#9790;';
         if(themeText) themeText.textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
     }
 
