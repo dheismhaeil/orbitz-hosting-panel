@@ -997,8 +997,7 @@ if ($key === 'cloudflare') {
 </script>
 
 <section class="panel">
-  <h2>Daftar Database <span class="orbitz-badge ssl"><?= count($hostingDatabases) ?> Database</span></h2>
-  <?php if(!$hostingDatabases): ?>
+  <h2>Daftar Database <span class="orbitz-badge ssl"><?= count($hostingDatabases) ?> Database</span></h2>  <?php if(!$hostingDatabases): ?>
     <p>Belum ada database hosting.</p>
   <?php else: ?>
   <div style="overflow-x:auto">
