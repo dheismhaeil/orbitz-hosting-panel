@@ -1389,7 +1389,7 @@ if ($key === 'cloudflare') {
   <div class="info-row"><span>Perusahaan</span><strong>PT Orbitz Digital Akses</strong></div>
   <div class="info-row"><span>Brand</span><strong>Orbitz Network</strong></div>
   <div class="info-row"><span>YouTube</span><strong><a href="https://youtube.com/dheismhaeil" target="_blank" rel="noopener noreferrer">youtube.com/dheismhaeil</a></strong></div>
-  <div class="info-row"><span>Copyright</span><strong>© <?= date('Y') ?> PT Orbitz Digital Akses. All rights reserved.</strong></div>
+  <div class="info-row"><span>Copyright</span><strong> <?= date('Y') ?> PT Orbitz Digital Akses. All rights reserved.</strong></div>
 </section>
 
 <section class="panel">
