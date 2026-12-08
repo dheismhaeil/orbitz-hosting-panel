@@ -61,19 +61,58 @@ Setelah server aktif kembali, login melalui SSH sebagai `root`, lalu lanjutkan i
 
 ## Instalasi
 
-Clone repository:
+### Ambil source code terbaru dari GitHub
+
+**Penting:** selalu ambil installer dan seluruh source aplikasi langsung dari branch `master` terbaru. Jangan menjalankan `install.sh` dari folder repository lama atau salinan ZIP yang pernah diunduh sebelumnya, karena file aplikasi yang dipasang mengikuti isi folder source tersebut.
+
+Pasang Git jika belum tersedia:
 
 ```bash
-git clone https://github.com/dheismhaeil/orbitz-hosting-panel.git
+apt update
+apt install -y git
+```
+
+Untuk instalasi fresh, clone branch `master` secara eksplisit:
+
+```bash
+cd /root
+git clone --branch master --single-branch https://github.com/dheismhaeil/orbitz-hosting-panel.git
 cd orbitz-hosting-panel
 ```
 
-Jalankan installer:
+Pastikan source yang akan dipasang berasal dari commit terbaru:
+
+```bash
+git fetch origin
+git pull --ff-only origin master
+git log -1 --oneline
+```
+
+Jalankan pemeriksaan berikut untuk memastikan file utama tersedia:
+
+```bash
+test -s install.sh && test -s app/public/module.php && test -s app/public/index.php && test -s app/public/assets/style.css && echo "Source instalasi siap"
+```
+
+Jalankan installer dari folder repository yang baru diambil:
 
 ```bash
 chmod +x install.sh
 ./install.sh
 ```
+
+**Jika folder repository sudah pernah di-clone dan ingin memperbaruinya sebelum instalasi**, masuk ke folder tersebut lalu jalankan:
+
+```bash
+cd /root/orbitz-hosting-panel
+git fetch origin
+git pull --ff-only origin master
+git log -1 --oneline
+```
+
+Jika ada perubahan lokal pada source, periksa dan simpan terlebih dahulu sebelum memperbarui. Jangan gunakan `git reset --hard` kecuali memang ingin membuang seluruh perubahan lokal.
+
+Installer menyalin aplikasi dari folder repository yang sedang digunakan. Karena itu, memperbarui file di GitHub saja tidak otomatis memperbarui folder repository lokal atau file panel yang sudah terpasang.
 
 Installer memeriksa arsitektur, OS, dan file SSO sebelum melakukan perubahan. Installer memasang dependensi, menyiapkan MariaDB, membuat kredensial database acak, membuat kunci Sodium baru, mengimpor schema kosong, memasang aplikasi, lalu memvalidasi layanan.
 
