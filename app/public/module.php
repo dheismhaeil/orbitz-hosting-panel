@@ -1542,7 +1542,10 @@ $cfConnected = $cloudflareStatus['active'] === 'active';
   <h2>Log Cloudflared</h2>
   <p>40 baris log terakhir dari service Cloudflare Tunnel.</p>
   <pre style="white-space:pre-wrap;overflow:auto;max-height:400px;background:#111827;color:#e5e7eb;padding:16px;border-radius:10px;font-size:12px"><?= htmlspecialchars($cloudflareLogs ?: 'Belum ada log Cloudflared.') ?></pre>
-  <a href="module.php?m=cloudflare" class="secondary">Muat Ulang Status dan Log</a>
+  <a class="fm-tool fm-nav-action" href="module.php?m=cloudflare">
+  <svg class="fm-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+   Reload Log
+  </a>
 </section>
 
 <?php else: ?>
